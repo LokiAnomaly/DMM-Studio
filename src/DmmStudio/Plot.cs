@@ -1,0 +1,163 @@
+using System.Globalization;
+using System.Windows;
+using System.Windows.Media;
+using Dmm.Core;
+
+namespace DmmStudio;
+
+/// <summary>Draws the trend of the first reading, or the trace of a scope meter.</summary>
+public sealed class Plot : FrameworkElement
+{
+    private const int Depth = 600;
+    private readonly List<(long Tick, double Value)> _history = [];
+    private ScopeData? _scope;
+    private string _unit = "";
+    private double _rangeMin, _rangeMax;
+
+    public bool FullRange { get; set; }
+
+    public static readonly DependencyProperty LineProperty = DependencyProperty.Register(nameof(Line), typeof(Brush),
+        typeof(Plot), new FrameworkPropertyMetadata(Brushes.SeaGreen, FrameworkPropertyMetadataOptions.AffectsRender));
+    public static readonly DependencyProperty GridLineProperty = DependencyProperty.Register(nameof(GridLine), typeof(Brush),
+        typeof(Plot), new FrameworkPropertyMetadata(Brushes.Gray, FrameworkPropertyMetadataOptions.AffectsRender));
+    public static readonly DependencyProperty LabelProperty = DependencyProperty.Register(nameof(Label), typeof(Brush),
+        typeof(Plot), new FrameworkPropertyMetadata(Brushes.Gray, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public Brush Line { get => (Brush)GetValue(LineProperty); set => SetValue(LineProperty, value); }
+    public Brush GridLine { get => (Brush)GetValue(GridLineProperty); set => SetValue(GridLineProperty, value); }
+    public Brush Label { get => (Brush)GetValue(LabelProperty); set => SetValue(LabelProperty, value); }
+
+    public void Add(Frame frame)
+    {
+        _scope = frame.Scope;
+        if (frame.Readouts.Count > 0)
+        {
+            var ro = frame.Readouts[0];
+            if (ro.BaseUnit != _unit) _history.Clear();
+            _unit = ro.BaseUnit;
+            (_rangeMin, _rangeMax) = (ro.Min, ro.Max);
+            if (double.IsFinite(ro.Value))
+            {
+                if (_history.Count == Depth) _history.RemoveAt(0);
+                _history.Add((Environment.TickCount64, ro.Value));
+            }
+        }
+        InvalidateVisual();
+    }
+
+    public void Clear()
+    {
+        _history.Clear();
+        _scope = null;
+        InvalidateVisual();
+    }
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        var area = new Rect(RenderSize);
+        if (area.Width < 80 || area.Height < 40) return;
+        if (_scope is { } scope) DrawScope(dc, area, scope);
+        else DrawTrend(dc, area);
+    }
+
+    private void Text(DrawingContext dc, string text, Point at, bool right = false)
+    {
+        var formatted = new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
+            new Typeface("Segoe UI"), 11, Label, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+        dc.DrawText(formatted, right ? new Point(at.X - formatted.Width, at.Y) : at);
+    }
+
+    private static string Short(double value, string unit)
+    {
+        string[] prefixes = ["p", "n", "µ", "m", "", "k", "M", "G"];
+        var power = value == 0 || !double.IsFinite(value) ? 0 : (int)Math.Floor(Math.Log10(Math.Abs(value)) / 3);
+        if (unit is "°C" or "°F" or "%" or "°") power = 0;
+        power = Math.Clamp(power, -4, 3);
+        return $"{(value / Math.Pow(1000, power)).ToString("0.###", CultureInfo.CurrentCulture)} {prefixes[power + 4]}{unit}";
+    }
+
+    private void DrawTrend(DrawingContext dc, Rect area)
+    {
+        var grid = new Pen(GridLine, 1);
+        for (var i = 0; i <= 4; i++)
+        {
+            var y = Math.Round(area.Height * i / 4) + 0.5;
+            dc.DrawLine(grid, new Point(0, Math.Min(y, area.Height - 0.5)), new Point(area.Width, Math.Min(y, area.Height - 0.5)));
+        }
+        if (_history.Count == 0) return;
+
+        var low = _history.Min(p => p.Value);
+        var high = _history.Max(p => p.Value);
+        if (FullRange && _rangeMax > _rangeMin)
+        {
+            low = Math.Min(low, _rangeMin);
+            high = Math.Max(high, _rangeMax);
+        }
+        var pad = high > low ? (high - low) * 0.08 : Math.Max(Math.Abs(high) * 0.01, 1e-9);
+        low -= pad;
+        high += pad;
+
+        var last = _history[^1].Tick;
+        var first = Math.Min(_history[0].Tick, last - 10_000); // at least ten seconds
+        Point At((long Tick, double Value) p) => new(
+            area.Width * (p.Tick - first) / (last - first),
+            area.Height * (high - p.Value) / (high - low));
+
+        var geometry = new StreamGeometry();
+        using (var g = geometry.Open())
+        {
+            g.BeginFigure(At(_history[0]), false, false);
+            g.PolyLineTo(_history.Skip(1).Select(At).ToList(), true, true);
+        }
+        dc.DrawGeometry(null, new Pen(Line, 2), geometry);
+        dc.DrawEllipse(Line, null, At(_history[^1]), 3, 3);
+
+        Text(dc, Short(high, _unit), new Point(4, 2));
+        Text(dc, Short(low, _unit), new Point(4, area.Height - 17));
+        Text(dc, $"last {(last - first) / 1000} s", new Point(area.Width - 4, area.Height - 17), right: true);
+    }
+
+    private void DrawScope(DrawingContext dc, Rect area, ScopeData scope)
+    {
+        var plot = new Rect(10, 4, area.Width - 14, area.Height - 26);
+        var grid = new Pen(GridLine, 1);
+        for (var i = 0; i <= scope.GridX; i++)
+        {
+            var x = plot.Left + plot.Width * i / scope.GridX;
+            dc.DrawLine(grid, new Point(x, plot.Top), new Point(x, plot.Bottom));
+        }
+        for (var i = 0; i <= scope.GridY; i++)
+        {
+            var y = plot.Top + plot.Height * i / scope.GridY;
+            dc.DrawLine(grid, new Point(plot.Left, y), new Point(plot.Right, y));
+        }
+        var n = scope.Samples.Length;
+        if (n < 2) return;
+        Point At(int x, int y) => new(
+            plot.Left + plot.Width * x / (n - 1),
+            plot.Top + plot.Height / 2 - plot.Height * y / scope.FullScale);
+
+        dc.PushClip(new RectangleGeometry(plot));
+        var geometry = new StreamGeometry();
+        using (var g = geometry.Open())
+        {
+            g.BeginFigure(At(0, scope.Samples[0] + scope.Offset), false, false);
+            g.PolyLineTo(Enumerable.Range(1, n - 1).Select(i => At(i, scope.Samples[i] + scope.Offset)).ToList(), true, true);
+        }
+        dc.DrawGeometry(null, new Pen(Line, 2), geometry);
+        // Trigger cross
+        var t = At(scope.TriggerX, scope.TriggerY);
+        var mark = new Pen(Label, 1);
+        dc.DrawLine(mark, new Point(t.X - 8, t.Y), new Point(t.X + 8, t.Y));
+        dc.DrawLine(mark, new Point(t.X, t.Y - 8), new Point(t.X, t.Y + 8));
+        dc.Pop();
+
+        // Zero marker left of the grid
+        var zero = At(0, scope.Offset).Y;
+        dc.DrawLine(new Pen(Line, 3), new Point(1, zero), new Point(9, zero));
+        Text(dc, $"{ScopeData.Step(scope.Deflection, scope.Unit)}/div{(scope.DeflectionAuto ? " (auto)" : "")}",
+            new Point(plot.Left, plot.Bottom + 4));
+        Text(dc, $"{ScopeData.Step(scope.Timebase, UnitCode.Second)}/div{(scope.TimebaseAuto ? " (auto)" : "")}",
+            new Point(plot.Right, plot.Bottom + 4), right: true);
+    }
+}
