@@ -28,6 +28,11 @@ public partial class MainWindow : Window
     private Frame? _latest;
     private string _topic = "";
     private bool _loading = true;
+    private readonly Stats _stats = new();
+    private readonly System.Windows.Threading.DispatcherTimer _watch = new() { Interval = TimeSpan.FromSeconds(1) };
+    private long _lastFrame, _staleAfter;
+    private string _unit = "";
+    private bool _alarm;
 
     public MainWindow()
     {
@@ -45,6 +50,10 @@ public partial class MainWindow : Window
         MeterList.ItemsSource = Meters.All;
         MeterList.DisplayMemberPath = nameof(Meter.Name);
         _loading = false;
+        WindowList.ItemsSource = new[] { "1 min", "10 min", "1 hour", "All" };
+        WindowList.SelectedIndex = 3;
+        _watch.Tick += (_, _) => CheckStale();
+        _watch.Start();
         ApplyArguments();
         Nav.SelectedIndex = 0;
         ApplyDde();
@@ -102,6 +111,9 @@ public partial class MainWindow : Window
         ConnectButton.IsEnabled = connected || MeterList.SelectedItem != null && PortList.SelectedItem != null;
         MeterList.IsEnabled = PortList.IsEnabled = RefreshButton.IsEnabled = !connected;
         LogButtonText.Text = _log == null ? "Start _logging…" : "Stop _logging";
+        Recording.Visibility = _log == null ? Visibility.Collapsed : Visibility.Visible;
+        if (_log == null) Recording.Text = "";
+        else if (_log.Rows == 0) Recording.Text = "● REC  waiting for data";
     }
 
     // ---- reading ----
@@ -125,6 +137,8 @@ public partial class MainWindow : Window
         ClearReading();
         _dde?.SetTopic(_topic);
 
+        // Twice the driver's own timeout, so meters that are polled don't flicker.
+        _staleAfter = Math.Max(2 * meter.Create().ReadTimeoutMs, 5000);
         var session = new Session(meter, demo ? null : port.Name);
         // Late events from a session that was closed are ignored.
         session.FrameReceived += frame => Dispatcher.BeginInvoke(() => { if (_session == session) Show(frame); });
@@ -139,6 +153,7 @@ public partial class MainWindow : Window
     {
         _session?.Dispose();
         _session = null;
+        _dde?.SetTopic(_topic); // forget the last value
         ClearReading(); // never leave an old reading looking live
         Title = "DMM Studio";
         Status.Text = "Not connected.";
@@ -153,8 +168,73 @@ public partial class MainWindow : Window
         BigUnit.Text = "";
         Symbols.Children.Clear();
         Extra.Children.Clear();
-        Graph.Clear();
+        ResetGraph();
+        _alarm = false;
+        Big.ClearValue(TextBlock.ForegroundProperty);
+        _unit = LimitUnit.Text = "";
         Raw.Clear();
+    }
+
+    private void ResetGraph()
+    {
+        Graph.Clear();
+        _stats.Clear();
+        StatsText.Text = "";
+        PauseButton.IsChecked = false;
+    }
+
+    /// <summary>An old value must not look live.</summary>
+    private void CheckStale()
+    {
+        if (_session == null || _latest == null || Environment.TickCount64 - _lastFrame < _staleAfter) return;
+        _latest = null;
+        _alarm = false;
+        Big.ClearValue(TextBlock.ForegroundProperty);
+        Big.FontFamily = (FontFamily)FindResource("DisplayFont");
+        Big.Text = "—";
+        BigUnit.Text = "";
+        Symbols.Children.Clear();
+        Extra.Children.Clear();
+        _dde?.SetTopic(_topic);
+        Status.Text = "No current reading. Check the meter and cable.";
+    }
+
+    // The segment font shows a point, so everything on screen follows it in that mode.
+    private NumberFormatInfo Numbers => _settings.SevenSegment
+        ? NumberFormatInfo.InvariantInfo : CultureInfo.CurrentCulture.NumberFormat;
+
+    private string OnScreen(string digits) => digits.Replace(".", Numbers.NumberDecimalSeparator);
+
+    private static double? Limit(TextBox box) =>
+        double.TryParse(box.Text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : null;
+
+    private void Track(Readout ro)
+    {
+        if (ro.BaseUnit != _unit)
+        {
+            // Limits and statistics of one quantity mean nothing for another.
+            if (_unit.Length > 0) { LowBox.Clear(); HighBox.Clear(); }
+            _stats.Clear();
+            _unit = LimitUnit.Text = ro.BaseUnit;
+        }
+        if (!Graph.Paused) _stats.Add(ro.Value);
+        string F(double v) => v.ToString("G5", Numbers);
+        StatsText.Text = _stats.Count == 0 ? "" :
+            $"Min {F(_stats.Min)}   Max {F(_stats.Max)}   Average {F(_stats.Average)}   ({_unit})";
+
+        var alarm = double.IsFinite(ro.Value) && (ro.Value < Limit(LowBox) || ro.Value > Limit(HighBox));
+        if (alarm && !_alarm) System.Media.SystemSounds.Exclamation.Play();
+        _alarm = alarm;
+        if (alarm) Big.SetResourceReference(TextBlock.ForegroundProperty, "SystemFillColorCriticalBrush");
+        else Big.ClearValue(TextBlock.ForegroundProperty);
+    }
+
+    private void OnPause(object sender, RoutedEventArgs e) => Graph.Paused = PauseButton.IsChecked == true;
+
+    private void OnWindowChanged(object sender, SelectionChangedEventArgs e)
+    {
+        Graph.Window = WindowList.SelectedIndex switch { 0 => 60_000, 1 => 600_000, 2 => 3_600_000, _ => 0 };
+        Graph.InvalidateVisual();
     }
 
     private static string Localized(string digits) =>
@@ -163,6 +243,7 @@ public partial class MainWindow : Window
     private void Show(Frame frame)
     {
         _latest = frame;
+        _lastFrame = Environment.TickCount64;
         Status.Text = "Receiving.";
 
         var first = frame.Readouts.Count > 0 ? frame.Readouts[0] : null;
@@ -172,7 +253,7 @@ public partial class MainWindow : Window
             var segments = _settings.SevenSegment && first.Digits.All(c => " .-0123456789L".Contains(c));
             Big.FontFamily = segments ? _segments : (FontFamily)FindResource("DisplayFont");
             Big.FontWeight = segments ? FontWeights.Normal : FontWeights.SemiBold;
-            Big.Text = segments ? first.Digits.Replace('L', '@') : Localized(first.Digits);
+            Big.Text = segments ? first.Digits.Replace('L', '@') : OnScreen(first.Digits);
             BigUnit.Text = first.DisplayUnit;
         }
 
@@ -185,9 +266,11 @@ public partial class MainWindow : Window
                 Extra.Children.Add(new TextBlock { FontSize = 24, HorizontalAlignment = HorizontalAlignment.Center });
             var ro = frame.Readouts[i];
             var description = ro.Description.Length > 0 ? ro.Description + "  " : "";
-            ((TextBlock)Extra.Children[i - 1]).Text = $"{description}{Localized(ro.Digits)} {ro.DisplayUnit}".Trim();
+            ((TextBlock)Extra.Children[i - 1]).Text = $"{description}{OnScreen(ro.Digits)} {ro.DisplayUnit}".Trim();
         }
 
+        Graph.Numbers = Numbers;
+        if (first != null) Track(first);
         Graph.Add(frame);
         _dde?.Publish(frame);
         WriteLog(frame);
@@ -236,7 +319,7 @@ public partial class MainWindow : Window
         Raw.ScrollToEnd();
     }
 
-    private void OnClearGraph(object sender, RoutedEventArgs e) => Graph.Clear();
+    private void OnClearGraph(object sender, RoutedEventArgs e) => ResetGraph();
 
     private void OnCopy(object sender, RoutedEventArgs e) => CopyReading();
 
@@ -318,7 +401,11 @@ public partial class MainWindow : Window
     private void WriteLog(Frame frame)
     {
         if (_log == null) return;
-        try { _log.Write(frame); }
+        try
+        {
+            _log.Write(frame);
+            Recording.Text = $"● REC  {_log.Rows} rows";
+        }
         catch (IOException e)
         {
             StopLog("Logging stopped.");

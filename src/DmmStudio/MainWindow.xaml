@@ -85,6 +85,7 @@
                   </Grid>
                 </DockPanel>
                 <TextBlock x:Name="Status" Style="{StaticResource Caption}" Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite"/>
+                <TextBlock x:Name="Recording" Visibility="Collapsed" Foreground="{DynamicResource SystemFillColorCriticalBrush}"/>
               </StackPanel>
             </Border>
 
@@ -111,11 +112,21 @@
                   </Button>
                   <CheckBox x:Name="FullRangeBox" Content="Scale to the meter's range" Click="OnOptionChanged" VerticalAlignment="Center"/>
                 </DockPanel>
+                <WrapPanel Margin="0,0,0,8">
+                  <ComboBox x:Name="WindowList" SelectionChanged="OnWindowChanged" MinWidth="96" AutomationProperties.Name="Graph time span"/>
+                  <ToggleButton x:Name="PauseButton" Content="Pause" Click="OnPause" Margin="8,0,0,0"/>
+                  <TextBlock Text="Alarm below" VerticalAlignment="Center" Margin="16,0,6,0"/>
+                  <TextBox x:Name="LowBox" Width="72" AutomationProperties.Name="Low limit"/>
+                  <TextBlock Text="above" VerticalAlignment="Center" Margin="8,0,6,0"/>
+                  <TextBox x:Name="HighBox" Width="72" AutomationProperties.Name="High limit"/>
+                  <TextBlock x:Name="LimitUnit" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                </WrapPanel>
                 <local:Plot x:Name="Graph" Height="200" ClipToBounds="True"
                             Line="{DynamicResource AccentFillColorDefaultBrush}"
                             GridLine="{DynamicResource CardStrokeColorDefaultBrush}"
                             Label="{DynamicResource TextFillColorSecondaryBrush}"
                             AutomationProperties.Name="Trend graph"/>
+                <TextBlock x:Name="StatsText" Style="{StaticResource Caption}" Margin="0,8,0,0"/>
               </StackPanel>
             </Border>
           </StackPanel>

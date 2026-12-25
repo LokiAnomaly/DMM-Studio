@@ -8,13 +8,27 @@ namespace DmmStudio;
 /// <summary>Draws the trend of the first reading, or the trace of a scope meter.</summary>
 public sealed class Plot : FrameworkElement
 {
-    private const int Depth = 600;
+    private const int Depth = 100_000;
+    private const double Edge = 18; // room for the labels above and below the line
+    private long? _pausedAt;
+    private Point? _mouse;
     private readonly List<(long Tick, double Value)> _history = [];
     private ScopeData? _scope;
     private string _unit = "";
     private double _rangeMin, _rangeMax;
 
     public bool FullRange { get; set; }
+    public NumberFormatInfo Numbers { get; set; } = CultureInfo.CurrentCulture.NumberFormat;
+    /// <summary>Time span shown, in milliseconds; 0 shows everything.</summary>
+    public long Window { get; set; }
+    public bool Paused
+    {
+        get => _pausedAt != null;
+        set { _pausedAt = value ? Environment.TickCount64 : null; InvalidateVisual(); }
+    }
+
+    protected override void OnMouseMove(System.Windows.Input.MouseEventArgs e) { _mouse = e.GetPosition(this); InvalidateVisual(); }
+    protected override void OnMouseLeave(System.Windows.Input.MouseEventArgs e) { _mouse = null; InvalidateVisual(); }
 
     public static readonly DependencyProperty LineProperty = DependencyProperty.Register(nameof(Line), typeof(Brush),
         typeof(Plot), new FrameworkPropertyMetadata(Brushes.SeaGreen, FrameworkPropertyMetadataOptions.AffectsRender));
@@ -29,16 +43,18 @@ public sealed class Plot : FrameworkElement
 
     public void Add(Frame frame)
     {
-        _scope = frame.Scope;
+        if (!Paused) _scope = frame.Scope;
         if (frame.Readouts.Count > 0)
         {
             var ro = frame.Readouts[0];
+            if (ro.BaseUnit != _unit && Paused) return; // keep the frozen view
             if (ro.BaseUnit != _unit) _history.Clear();
             _unit = ro.BaseUnit;
             (_rangeMin, _rangeMax) = (ro.Min, ro.Max);
             if (double.IsFinite(ro.Value))
             {
-                if (_history.Count == Depth) _history.RemoveAt(0);
+                // While paused nothing is dropped, so the frozen view stays put.
+                if (_history.Count >= Depth && !Paused) _history.RemoveRange(0, _history.Count - Depth + 1000);
                 _history.Add((Environment.TickCount64, ro.Value));
             }
         }
@@ -49,12 +65,14 @@ public sealed class Plot : FrameworkElement
     {
         _history.Clear();
         _scope = null;
+        _pausedAt = null;
         InvalidateVisual();
     }
 
     protected override void OnRender(DrawingContext dc)
     {
         var area = new Rect(RenderSize);
+        dc.DrawRectangle(Brushes.Transparent, null, area); // lets the mouse be seen
         if (area.Width < 80 || area.Height < 40) return;
         if (_scope is { } scope) DrawScope(dc, area, scope);
         else DrawTrend(dc, area);
@@ -67,13 +85,13 @@ public sealed class Plot : FrameworkElement
         dc.DrawText(formatted, right ? new Point(at.X - formatted.Width, at.Y) : at);
     }
 
-    private static string Short(double value, string unit)
+    private string Short(double value, string unit)
     {
         string[] prefixes = ["p", "n", "µ", "m", "", "k", "M", "G"];
         var power = value == 0 || !double.IsFinite(value) ? 0 : (int)Math.Floor(Math.Log10(Math.Abs(value)) / 3);
         if (unit is "°C" or "°F" or "%" or "°") power = 0;
         power = Math.Clamp(power, -4, 3);
-        return $"{(value / Math.Pow(1000, power)).ToString("0.###", CultureInfo.CurrentCulture)} {prefixes[power + 4]}{unit}";
+        return $"{(value / Math.Pow(1000, power)).ToString("0.###", Numbers)} {prefixes[power + 4]}{unit}";
     }
 
     private void DrawTrend(DrawingContext dc, Rect area)
@@ -81,13 +99,15 @@ public sealed class Plot : FrameworkElement
         var grid = new Pen(GridLine, 1);
         for (var i = 0; i <= 4; i++)
         {
-            var y = Math.Round(area.Height * i / 4) + 0.5;
-            dc.DrawLine(grid, new Point(0, Math.Min(y, area.Height - 0.5)), new Point(area.Width, Math.Min(y, area.Height - 0.5)));
+            var y = Math.Round(Edge + (area.Height - 2 * Edge) * i / 4) + 0.5;
+            dc.DrawLine(grid, new Point(0, y), new Point(area.Width, y));
         }
-        if (_history.Count == 0) return;
+        var end = _pausedAt ?? (_history.Count > 0 ? _history[^1].Tick : 0);
+        var shown = _history.Where(p => p.Tick <= end && (Window == 0 || p.Tick >= end - Window)).ToList();
+        if (shown.Count == 0) return;
 
-        var low = _history.Min(p => p.Value);
-        var high = _history.Max(p => p.Value);
+        var low = shown.Min(p => p.Value);
+        var high = shown.Max(p => p.Value);
         if (FullRange && _rangeMax > _rangeMin)
         {
             low = Math.Min(low, _rangeMin);
@@ -97,24 +117,36 @@ public sealed class Plot : FrameworkElement
         low = low >= 0 && low - pad < 0 ? 0 : low - pad;
         high += pad;
 
-        var last = _history[^1].Tick;
-        var first = Math.Min(_history[0].Tick, last - 10_000); // at least ten seconds
+        var last = shown[^1].Tick;
+        var first = Math.Min(shown[0].Tick, last - 10_000); // at least ten seconds
         Point At((long Tick, double Value) p) => new(
             area.Width * (p.Tick - first) / (last - first),
-            area.Height * (high - p.Value) / (high - low));
+            Edge + (area.Height - 2 * Edge) * (high - p.Value) / (high - low));
 
         var geometry = new StreamGeometry();
         using (var g = geometry.Open())
         {
-            g.BeginFigure(At(_history[0]), false, false);
-            g.PolyLineTo(_history.Skip(1).Select(At).ToList(), true, true);
+            // One low and one high point per pixel column keeps long histories fast without losing spikes.
+            var points = shown.Count <= 2 * area.Width ? shown : shown
+                .GroupBy(p => (int)At(p).X)
+                .SelectMany(c => new[] { c.MinBy(p => p.Value), c.MaxBy(p => p.Value) }.OrderBy(p => p.Tick))
+                .ToList();
+            g.BeginFigure(At(points[0]), false, false);
+            g.PolyLineTo(points.Skip(1).Select(At).ToList(), true, true);
         }
         dc.DrawGeometry(null, new Pen(Line, 2), geometry);
-        dc.DrawEllipse(Line, null, At(_history[^1]), 3, 3);
+        dc.DrawEllipse(Line, null, At(shown[^1]), 3, 3);
+        if (_mouse is { } mouse)
+        {
+            var near = shown.MinBy(p => Math.Abs(At(p).X - mouse.X));
+            var time = DateTime.Now.AddMilliseconds(near.Tick - Environment.TickCount64);
+            dc.DrawEllipse(Line, null, At(near), 5, 5);
+            Text(dc, $"{Short(near.Value, _unit)}  at {time:HH:mm:ss}", new Point(area.Width - 4, 2), right: true);
+        }
 
         Text(dc, Short(high, _unit), new Point(4, 2));
         Text(dc, Short(low, _unit), new Point(4, area.Height - 17));
-        Text(dc, $"last {(last - first) / 1000} s", new Point(area.Width - 4, area.Height - 17), right: true);
+        Text(dc, $"{(Paused ? "paused · " : "")}{(last - first) / 1000} s", new Point(area.Width - 4, area.Height - 17), right: true);
     }
 
     private void DrawScope(DrawingContext dc, Rect area, ScopeData scope)
