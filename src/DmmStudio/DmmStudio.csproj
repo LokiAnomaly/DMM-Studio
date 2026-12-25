@@ -18,6 +18,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Dmm.Core\Dmm.Core.csproj"/>
     <Resource Include="app.ico"/>
+    <Resource Include="about.png"/>
     <Resource Include="Fonts\unit-a2.ttf"/>
   </ItemGroup>
 </Project>

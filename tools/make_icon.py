@@ -1,4 +1,4 @@
-"""Draws src/DmmStudio/app.ico: a hand-held multimeter. Needs Pillow."""
+"""Draws src/DmmStudio/app.ico and about.png: a hand-held multimeter. Needs Pillow."""
 from pathlib import Path
 from PIL import Image, ImageDraw
 
@@ -49,3 +49,5 @@ sizes = [16, 20, 24, 32, 40, 48, 64, 128, 256]
 images = [draw(s) for s in sizes]
 out = Path(__file__).resolve().parent.parent / "src" / "DmmStudio" / "app.ico"
 images[-1].save(out, sizes=[(s, s) for s in sizes], append_images=images[:-1])
+# WPF shows the first (16 px) frame of an .ico, so the About page uses its own PNG.
+images[-1].save(out.with_name("about.png"))
