@@ -29,6 +29,11 @@
             <TextBlock Style="{StaticResource Icon}" Text="&#xE713;" Margin="0,0,12,0"/><TextBlock Text="Settings"/>
           </StackPanel>
         </ListBoxItem>
+        <ListBoxItem AutomationProperties.Name="About" Style="{StaticResource NavItem}">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Style="{StaticResource Icon}" Text="&#xE946;" Margin="0,0,12,0"/><TextBlock Text="About"/>
+          </StackPanel>
+        </ListBoxItem>
     </ListBox>
 
     <DockPanel Grid.Column="1" Margin="24,16,24,16">
@@ -62,7 +67,9 @@
               <StackPanel>
                 <DockPanel>
                   <Button x:Name="ConnectButton" DockPanel.Dock="Right" MinWidth="112" Margin="8,0,0,0"
-                          Style="{DynamicResource AccentButtonStyle}" Click="OnConnect"/>
+                          Style="{DynamicResource AccentButtonStyle}" Click="OnConnect">
+                    <AccessText x:Name="ConnectText"/>
+                  </Button>
                   <Button x:Name="RefreshButton" DockPanel.Dock="Right" Margin="8,0,0,0" Click="OnRefresh"
                           AutomationProperties.Name="Refresh ports" ToolTip="Refresh ports (F5)">
                     <TextBlock Style="{StaticResource Icon}" Text="&#xE72C;"/>
@@ -137,7 +144,9 @@
               </Border>
               <Border Style="{StaticResource Card}">
                 <DockPanel>
-                  <Button x:Name="LogButton" DockPanel.Dock="Right" MinWidth="140" Style="{DynamicResource AccentButtonStyle}" Click="OnToggleLog"/>
+                  <Button x:Name="LogButton" DockPanel.Dock="Right" MinWidth="140" Style="{DynamicResource AccentButtonStyle}" Click="OnToggleLog">
+                    <AccessText x:Name="LogButtonText"/>
+                  </Button>
                   <TextBlock x:Name="LogStatus" Style="{StaticResource Body}" VerticalAlignment="Center" Margin="0,0,16,0"/>
                 </DockPanel>
               </Border>
@@ -166,6 +175,34 @@
                   <Button HorizontalAlignment="Left" Margin="0,8,0,0" Click="OnNewWindow"><AccessText Text="Open _new window"/></Button>
                 </StackPanel>
               </Border>
+          </StackPanel>
+
+          <!-- About page -->
+          <StackPanel x:Name="AboutPage" Visibility="Collapsed" MaxWidth="720">
+            <TextBlock Style="{StaticResource Title}" Text="About"/>
+            <Border Style="{StaticResource Card}">
+              <DockPanel>
+                <Image DockPanel.Dock="Left" Source="app.ico" Width="64" Height="64" Margin="0,0,16,0" VerticalAlignment="Top"/>
+                <StackPanel>
+                  <TextBlock FontSize="20" FontWeight="SemiBold" FontFamily="{StaticResource DisplayFont}" Text="DMM Studio"/>
+                  <TextBlock x:Name="VersionText" Style="{StaticResource Caption}"/>
+                  <TextBlock Style="{StaticResource Body}" Margin="0,8,0,0" Text="© 2026 LokiAnomaly"/>
+                  <TextBlock Style="{StaticResource Body}" Margin="0,4,0,0">
+                    <Hyperlink NavigateUri="https://github.com/LokiAnomaly/DMM-Studio" RequestNavigate="OnOpenLink">github.com/LokiAnomaly/DMM-Studio</Hyperlink>
+                  </TextBlock>
+                </StackPanel>
+              </DockPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock Style="{StaticResource BodyStrong}" Text="Credits"/>
+                <TextBlock Style="{StaticResource Body}" Margin="0,4,0,0"
+                           Text="Meter protocols ported from DMM.EXE by Henrik “heha” Haftmann. Window shell and theme from OpenLCR Studio."/>
+                <TextBlock Style="{StaticResource BodyStrong}" Margin="0,12,0,0" Text="Licence"/>
+                <TextBlock Style="{StaticResource Body}" Margin="0,4,0,0"
+                           Text="Free software under the GNU General Public License, version 3. It comes without any warranty. See the LICENSE file."/>
+              </StackPanel>
+            </Border>
           </StackPanel>
         </Grid>
       </ScrollViewer>

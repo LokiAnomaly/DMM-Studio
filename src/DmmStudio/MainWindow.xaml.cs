@@ -41,6 +41,7 @@ public partial class MainWindow : Window
         TimeBox.IsChecked = _settings.LogTime;
         PointBox.IsChecked = _settings.LogDecimalPoint;
 
+        VersionText.Text = $"Version {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}";
         MeterList.ItemsSource = Meters.All;
         MeterList.DisplayMemberPath = nameof(Meter.Name);
         _loading = false;
@@ -97,10 +98,10 @@ public partial class MainWindow : Window
     private void Update()
     {
         var connected = _session != null;
-        ConnectButton.Content = connected ? "Dis_connect" : "_Connect";
+        ConnectText.Text = connected ? "Dis_connect" : "_Connect";
         ConnectButton.IsEnabled = connected || MeterList.SelectedItem != null && PortList.SelectedItem != null;
         MeterList.IsEnabled = PortList.IsEnabled = RefreshButton.IsEnabled = !connected;
-        LogButton.Content = _log == null ? "Start _logging…" : "Stop _logging";
+        LogButtonText.Text = _log == null ? "Start _logging…" : "Stop _logging";
     }
 
     // ---- reading ----
@@ -374,9 +375,16 @@ public partial class MainWindow : Window
         if (Environment.ProcessPath is { } path) Process.Start(path);
     }
 
+    private void OnOpenLink(object sender, System.Windows.Navigation.RequestNavigateEventArgs e)
+    {
+        try { Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true }); }
+        catch (Win32Exception ex) { ShowInfo(Severity.Caution, "Could not open the browser", ex.Message); }
+        e.Handled = true;
+    }
+
     private void OnNavigate(object sender, SelectionChangedEventArgs e)
     {
-        UIElement[] pages = [MeterPage, LogPage, SettingsPage];
+        UIElement[] pages = [MeterPage, LogPage, SettingsPage, AboutPage];
         for (var i = 0; i < pages.Length; i++)
             pages[i].Visibility = i == Nav.SelectedIndex ? Visibility.Visible : Visibility.Collapsed;
         Details.Visibility = Nav.SelectedIndex == 0 ? Visibility.Visible : Visibility.Collapsed;

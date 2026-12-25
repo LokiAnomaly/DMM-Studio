@@ -94,7 +94,7 @@ public sealed class Plot : FrameworkElement
             high = Math.Max(high, _rangeMax);
         }
         var pad = high > low ? (high - low) * 0.08 : Math.Max(Math.Abs(high) * 0.01, 1e-9);
-        low -= pad;
+        low = low >= 0 && low - pad < 0 ? 0 : low - pad;
         high += pad;
 
         var last = _history[^1].Tick;

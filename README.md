@@ -4,12 +4,19 @@ A rebuild of **DMM.EXE** by Henrik "heha" Haftmann (version 1.12, 2014) on the w
 [OpenLCR Studio](https://github.com/LokiAnomaly/openlcr-studio). It reads and logs digital multimeters on
 Windows 10/11.
 
-> Status: it compiles and the decoders are tested, but it has **not yet been run on Windows or with a meter**.
+© 2026 LokiAnomaly — <https://github.com/LokiAnomaly/DMM-Studio>
+
+> Status: confirmed working on Windows with a UNI-T UT61E on a COM port. Other meters and the USB cable are not yet
+> confirmed on hardware.
 
 ## Run
 
-Install the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64), unzip and start
-`DMM-Studio.exe`. The program is not signed, so Windows SmartScreen may ask before the first start.
+Two builds are provided:
+
+- **DMM-Studio-standalone**: unzip and start `DMM-Studio.exe`.
+- **DMM-Studio** (smaller): needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64).
+
+ The program is not signed, so Windows SmartScreen may ask before the first start.
 
 1. Choose the meter and the interface (`USB1` = UNI-T USB cable, or a `COM` port). `Demo1`–`Demo4` need no hardware.
 2. Press **Connect** and switch on data output at the meter.
@@ -46,6 +53,8 @@ window position (size is remembered), help file, Windows 9x/XP.
 
     dotnet publish src/DmmStudio -c Release -r win-x64 --self-contained false -o publish
     dotnet run --project tests/Dmm.Tests
+
+GitHub Actions builds both on every push to `main`. Pushing a tag such as `v1.1.0` also creates a release.
 
 ## Licence and origins
 
