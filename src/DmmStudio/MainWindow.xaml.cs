@@ -222,7 +222,7 @@ public partial class MainWindow : Window
         StatsText.Text = _stats.Count == 0 ? "" :
             $"Min {F(_stats.Min)}   Max {F(_stats.Max)}   Average {F(_stats.Average)}   ({_unit})";
 
-        var alarm = double.IsFinite(ro.Value) && (ro.Value < Limit(LowBox) || ro.Value > Limit(HighBox));
+        var alarm = Alarm.IsTriggered(ro.Value, ro.BaseUnit, Limit(LowBox), Limit(HighBox), PolarityBox.IsChecked == true);
         if (alarm && !_alarm) System.Media.SystemSounds.Exclamation.Play();
         _alarm = alarm;
         if (alarm) Big.SetResourceReference(TextBlock.ForegroundProperty, "SystemFillColorCriticalBrush");
