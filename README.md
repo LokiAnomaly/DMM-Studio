@@ -1,14 +1,25 @@
+<div align="center">
+
+<img src="src/DmmStudio/about.png" alt="DMM Studio icon" width="128">
+
 # DMM Studio
 
-Read and log digital multimeters on Windows 10/11.
+**Read and log digital multimeters on Windows 10/11**
+
+[Features](#features) · [Download and run](#download-and-run) · [Screenshots](#screenshots) · [Supported meters](#supported-meters) · [Build](#build)
+
+</div>
 
 DMM Studio is a rebuild of **DMM.EXE** by Henrik "heha" Haftmann (version 1.12, 2014), using the window shell and
 theme of [OpenLCR Studio](https://github.com/LokiAnomaly/openlcr-studio).
 
+> [!NOTE]
 > **Status:** confirmed working with a UNI-T UT61E on a COM port. Other meters and the USB cable are not yet
 > confirmed on hardware.
 
-<img src="screenshots/voltage%20-%20volts.png" alt="DMM Studio reading DC voltage from a UT61E" width="720">
+<p align="center">
+  <img src="screenshots/voltage%20-%20volts.png" alt="DMM Studio reading DC voltage from a UT61E" width="720">
+</p>
 
 ## Features
 
@@ -21,14 +32,15 @@ theme of [OpenLCR Studio](https://github.com/LokiAnomaly/openlcr-studio).
 
 ## Download and run
 
-Two builds are provided:
+Get a build from the [Releases page](https://github.com/LokiAnomaly/DMM-Studio/releases). There are two:
 
 | Build | Requirement |
 |---|---|
 | **DMM-Studio-standalone** | None. Unzip and start `DMM-Studio.exe`. |
 | **DMM-Studio** (smaller) | [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64) |
 
-The program is not signed, so Windows SmartScreen may ask before the first start.
+> [!TIP]
+> The program is not signed, so Windows SmartScreen may ask before the first start.
 
 1. Choose the meter and the interface (`USB1` = UNI-T USB cable, or a `COM` port). `Demo1`–`Demo4` need no hardware.
 2. Press **Connect** and switch on data output at the meter.
@@ -66,6 +78,9 @@ All taken with a UNI-T UT61E on a COM port.
 
 ## Compared with DMM.EXE
 
+<details>
+<summary>What was kept, changed and left out</summary>
+
 **Kept:** all meters, several readings, scope trace (UT81), trend graph, seven-segment font, logging (including
 replay of stored data), DDE server (`=DMM|'UT61E@COM2'!value`), copy, command line, F5 (refresh ports here),
 F7 (log), Ctrl+C.
@@ -82,6 +97,8 @@ F7 (log), Ctrl+C.
 
 **Not carried over:** extra log columns pulled from other DDE programs, restart after reboot, flashing icon,
 window position (size is remembered), help file, Windows 9x/XP.
+
+</details>
 
 ## Build
 
