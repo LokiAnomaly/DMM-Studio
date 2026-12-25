@@ -19,6 +19,6 @@
     <ProjectReference Include="..\Dmm.Core\Dmm.Core.csproj"/>
     <Resource Include="app.ico"/>
     <Resource Include="about.png"/>
-    <Resource Include="Fonts\unit-a2.ttf"/>
+    <Resource Include="Fonts\dmm-segments.ttf"/>
   </ItemGroup>
 </Project>

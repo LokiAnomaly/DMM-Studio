@@ -21,7 +21,7 @@ public partial class MainWindow : Window
     private static readonly PortChoice NoPort = new("none", "no interface needed");
 
     private readonly Settings _settings = Settings.Load();
-    private readonly FontFamily _segments = new(new Uri("pack://application:,,,/"), "./Fonts/#UNIT-A2");
+    private readonly FontFamily _segments = new(new Uri("pack://application:,,,/"), "./Fonts/#DMM Segments");
     private Session? _session;
     private DdeServer? _dde;
     private CsvLog? _log;

@@ -116,7 +116,8 @@ GitHub Actions builds both on every push to `main`. Pushing a tag such as `v1.1.
 ## Licence and origins
 
 GPL v3 (`LICENSE`), because the window shell, theme and serial code come from OpenLCR Studio. The meter protocols
-are ported from Henrik Haftmann's C++ sources; the archive states no licence for them. `unit-a2.ttf` is the
-seven-segment font from the same archive (font marked © High-Logic). The terms for both still need to be clarified.
+are ported from Henrik Haftmann's C++ sources; the archive states no licence for them. The seven-segment font
+`dmm-segments.ttf` is original to this project, drawn by `tools/make_font.py`. The terms for the ported protocol code
+still need to be clarified.
 
 © 2026 LokiAnomaly — <https://github.com/LokiAnomaly/DMM-Studio>
