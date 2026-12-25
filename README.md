@@ -17,13 +17,10 @@ theme of [OpenLCR Studio](https://github.com/LokiAnomaly/openlcr-studio).
 > **Status:** confirmed working with a UNI-T UT61E on a COM port. Other meters and the USB cable are not yet
 > confirmed on hardware.
 
-<<<<<<< HEAD
 <p align="center">
   <img src="screenshots/voltage%20-%20volts.png" alt="DMM Studio reading DC voltage from a UT61E" width="720">
 </p>
 
-=======
->>>>>>> 16759e6d840cd3270757a6d00e0b8ef39961ee1a
 ## Features
 
 - Large reading with optional seven-segment digits
