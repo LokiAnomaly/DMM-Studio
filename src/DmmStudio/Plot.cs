@@ -113,7 +113,7 @@ public sealed class Plot : FrameworkElement
             low = Math.Min(low, _rangeMin);
             high = Math.Max(high, _rangeMax);
         }
-        var pad = high > low ? (high - low) * 0.08 : Math.Max(Math.Abs(high) * 0.01, 1e-9);
+        var pad = high > low ? (high - low) * 0.08 : high == 0 ? 0.001 : Math.Abs(high) * 0.01;
         low = low >= 0 && low - pad < 0 ? 0 : low - pad;
         high += pad;
 

@@ -37,6 +37,9 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        SizeChanged += (_, _) => FitNavigation();
+        Scroller.SizeChanged += (_, _) => FitMeterPage();
+        MeterPage.SizeChanged += (_, _) => FitMeterPage();
         Width = _settings.Width;
         Height = _settings.Height;
         SevenSegmentBox.IsChecked = _settings.SevenSegment;
@@ -114,6 +117,31 @@ public partial class MainWindow : Window
         Recording.Visibility = _log == null ? Visibility.Collapsed : Visibility.Visible;
         if (_log == null) Recording.Text = "";
         else if (_log.Rows == 0) Recording.Text = "● REC  waiting for data";
+    }
+
+    // ---- layout ----
+
+    /// <summary>A narrow window shows icons only, which leaves more room for the page.</summary>
+    private void FitNavigation()
+    {
+        var narrow = ActualWidth < 760;
+        NavColumn.Width = new GridLength(narrow ? 60 : 160);
+        foreach (ListBoxItem item in Nav.Items)
+        {
+            var label = (TextBlock)((StackPanel)item.Content).Children[1];
+            label.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
+            item.ToolTip = narrow ? label.Text : null;
+        }
+    }
+
+    /// <summary>The digits grow with the window and the graph takes the height that is left.</summary>
+    private void FitMeterPage()
+    {
+        if (MeterPage.Visibility != Visibility.Visible || Scroller.ActualHeight <= 0) return;
+        ReadingBox.Height = Math.Clamp(Scroller.ActualHeight * 0.22, 100, 280);
+        MeterPage.UpdateLayout();
+        var height = Math.Max(160, Graph.Height + Scroller.ActualHeight - MeterPage.DesiredSize.Height);
+        if (Math.Abs(height - Graph.Height) > 1) Graph.Height = height;
     }
 
     // ---- reading ----

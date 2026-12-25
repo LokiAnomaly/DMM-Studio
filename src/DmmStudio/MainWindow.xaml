@@ -7,7 +7,7 @@
         Closing="OnClosing" PreviewKeyDown="OnPreviewKeyDown">
   <Grid>
     <Grid.ColumnDefinitions>
-      <ColumnDefinition Width="160"/>
+      <ColumnDefinition x:Name="NavColumn" Width="160"/>
       <ColumnDefinition/>
     </Grid.ColumnDefinitions>
 
@@ -59,7 +59,7 @@
           </DockPanel>
         </Border>
 
-      <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+      <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" Focusable="False">
         <Grid Margin="0,0,12,0">
           <!-- Meter page -->
           <StackPanel x:Name="MeterPage">
@@ -76,7 +76,7 @@
                   </Button>
                   <Grid>
                     <Grid.ColumnDefinitions>
-                      <ColumnDefinition/>
+                      <ColumnDefinition Width="2*"/>
                       <ColumnDefinition Width="8"/>
                       <ColumnDefinition/>
                     </Grid.ColumnDefinitions>
@@ -92,7 +92,7 @@
             <Border Style="{StaticResource Card}">
               <StackPanel>
                 <WrapPanel x:Name="Symbols" MinHeight="26"/>
-                <Viewbox Height="150" Stretch="Uniform" StretchDirection="Both">
+                <Viewbox x:Name="ReadingBox" Height="150" Stretch="Uniform" StretchDirection="Both">
                   <StackPanel Orientation="Horizontal">
                     <TextBlock x:Name="Big" FontSize="96" FontWeight="SemiBold" FontFamily="{StaticResource DisplayFont}" Text="—"/>
                     <TextBlock x:Name="BigUnit" FontSize="48" VerticalAlignment="Bottom" Margin="16,0,0,14"
@@ -112,15 +112,19 @@
                   </Button>
                   <CheckBox x:Name="FullRangeBox" Content="Scale to the meter's range" Click="OnOptionChanged" VerticalAlignment="Center"/>
                 </DockPanel>
-                <WrapPanel Margin="0,0,0,8">
-                  <ComboBox x:Name="WindowList" SelectionChanged="OnWindowChanged" MinWidth="96" AutomationProperties.Name="Graph time span"/>
-                  <ToggleButton x:Name="PauseButton" Content="Pause" Click="OnPause" Margin="8,0,0,0"/>
-                  <TextBlock Text="Alarm at or below" VerticalAlignment="Center" Margin="16,0,6,0"/>
-                  <TextBox x:Name="LowBox" Width="72" AutomationProperties.Name="Low limit"/>
-                  <TextBlock Text="at or above" VerticalAlignment="Center" Margin="8,0,6,0"/>
-                  <TextBox x:Name="HighBox" Width="72" AutomationProperties.Name="High limit"/>
-                  <TextBlock x:Name="LimitUnit" VerticalAlignment="Center" Margin="6,0,0,0"/>
-                  <CheckBox x:Name="PolarityBox" Content="Either polarity (V, A)" IsChecked="True" Margin="16,0,0,0" VerticalAlignment="Center"/>
+                <WrapPanel>
+                  <StackPanel Orientation="Horizontal" Margin="0,0,16,8">
+                    <ComboBox x:Name="WindowList" SelectionChanged="OnWindowChanged" MinWidth="96" AutomationProperties.Name="Graph time span"/>
+                    <ToggleButton x:Name="PauseButton" Content="Pause" Click="OnPause" Margin="8,0,0,0"/>
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal" Margin="0,0,16,8">
+                    <TextBlock Text="Alarm ≤" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <TextBox x:Name="LowBox" Width="72" AutomationProperties.Name="Low limit"/>
+                    <TextBlock Text="or ≥" VerticalAlignment="Center" Margin="8,0,6,0"/>
+                    <TextBox x:Name="HighBox" Width="72" AutomationProperties.Name="High limit"/>
+                    <TextBlock x:Name="LimitUnit" VerticalAlignment="Center" MinWidth="20" Margin="6,0,0,0"/>
+                  </StackPanel>
+                  <CheckBox x:Name="PolarityBox" Content="Either polarity (V, A)" IsChecked="True" Margin="0,0,0,8" VerticalAlignment="Center"/>
                 </WrapPanel>
                 <local:Plot x:Name="Graph" Height="200" ClipToBounds="True"
                             Line="{DynamicResource AccentFillColorDefaultBrush}"
