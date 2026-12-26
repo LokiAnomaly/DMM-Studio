@@ -39,7 +39,7 @@ Get a build from the [Releases page](https://github.com/LokiAnomaly/DMM-Studio/r
 | Build | Requirement |
 |---|---|
 | **DMM-Studio-standalone** | None. Unzip and start `DMM-Studio.exe`. |
-| **DMM-Studio** (smaller) | [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64) |
+| **DMM-Studio** (smaller) | [.NET 11 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) (x64) |
 
 > [!TIP]
 > The program is not signed, so Windows SmartScreen may ask before the first start.
@@ -104,7 +104,7 @@ window position (size is remembered), help file, Windows 9x/XP.
 
 ## Build
 
-You need the .NET 10 SDK. Run `build.cmd`, or:
+You need the .NET 11 SDK. Run `build.cmd`, or:
 
 ```sh
 dotnet publish src/DmmStudio -c Release -r win-x64 --self-contained false -o publish
