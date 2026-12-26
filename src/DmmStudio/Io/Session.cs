@@ -14,6 +14,9 @@ public sealed class Session : IDisposable
     public event Action<Frame>? FrameReceived;
     public event Action<string>? StatusChanged;
     public event Action<byte[]>? BytesReceived;
+    public event Action<string>? Lost;
+    /// <summary>Keep trying when the interface disappears.</summary>
+    public volatile bool Reconnect;
 
     public Session(Meter meter, string? portName)
     {
@@ -47,7 +50,8 @@ public sealed class Session : IDisposable
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or ObjectDisposedException)
             {
-                StatusChanged?.Invoke($"Interface unavailable: {e.Message}");
+                if (!Reconnect) { Lost?.Invoke($"Interface unavailable: {e.Message}"); return; }
+                StatusChanged?.Invoke($"Interface unavailable, retrying: {e.Message}");
                 stop.WaitHandle.WaitOne(2000);
             }
             catch (Exception e) // a decoder fault must not take the application down

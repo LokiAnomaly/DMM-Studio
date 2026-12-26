@@ -21,6 +21,26 @@ public sealed class Plot : FrameworkElement
     public NumberFormatInfo Numbers { get; set; } = CultureInfo.CurrentCulture.NumberFormat;
     /// <summary>Time span shown, in milliseconds; 0 shows everything.</summary>
     public long Window { get; set; }
+    private TimeSpan _shift; // moves hover times to when an opened log was recorded
+
+    public (string Unit, List<(DateTime Time, double Value)> Points) Snapshot()
+    {
+        var now = DateTime.Now + _shift;
+        var tick = Environment.TickCount64;
+        return (_unit, _history.Select(p => (now.AddMilliseconds(p.Tick - tick), p.Value)).ToList());
+    }
+
+    public void Load(Dmm.Core.LoadedLog log)
+    {
+        Clear();
+        var tick = Environment.TickCount64;
+        var end = log.Points[^1].Seconds;
+        _unit = log.Unit;
+        _history.AddRange(log.Points.Select(p => (tick - (long)((end - p.Seconds) * 1000), p.Value)));
+        _shift = log.Start is { } start ? start.AddSeconds(end) - DateTime.Now : TimeSpan.Zero;
+        InvalidateVisual();
+    }
+
     public bool Paused
     {
         get => _pausedAt != null;
@@ -64,6 +84,7 @@ public sealed class Plot : FrameworkElement
     public void Clear()
     {
         _history.Clear();
+        _shift = default;
         _scope = null;
         _pausedAt = null;
         InvalidateVisual();
@@ -85,7 +106,7 @@ public sealed class Plot : FrameworkElement
         dc.DrawText(formatted, right ? new Point(at.X - formatted.Width, at.Y) : at);
     }
 
-    private string Short(double value, string unit)
+    public string Short(double value, string unit)
     {
         string[] prefixes = ["p", "n", "µ", "m", "", "k", "M", "G"];
         var power = value == 0 || !double.IsFinite(value) ? 0 : (int)Math.Floor(Math.Log10(Math.Abs(value)) / 3);
@@ -139,7 +160,7 @@ public sealed class Plot : FrameworkElement
         if (_mouse is { } mouse)
         {
             var near = shown.MinBy(p => Math.Abs(At(p).X - mouse.X));
-            var time = DateTime.Now.AddMilliseconds(near.Tick - Environment.TickCount64);
+            var time = (DateTime.Now + _shift).AddMilliseconds(near.Tick - Environment.TickCount64);
             dc.DrawEllipse(Line, null, At(near), 5, 5);
             Text(dc, $"{Short(near.Value, _unit)}  at {time:HH:mm:ss}", new Point(area.Width - 4, 2), right: true);
         }

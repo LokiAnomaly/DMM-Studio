@@ -44,6 +44,8 @@ public partial class MainWindow : Window
         Height = _settings.Height;
         SevenSegmentBox.IsChecked = _settings.SevenSegment;
         DdeBox.IsChecked = _settings.Dde;
+        ReconnectBox.IsChecked = _settings.AutoReconnect;
+        BeepBox.IsChecked = _settings.ContinuityBeep;
         FullRangeBox.IsChecked = Graph.FullRange = _settings.FullRange;
         HeaderBox.IsChecked = _settings.LogHeader;
         TimeBox.IsChecked = _settings.LogTime;
@@ -172,6 +174,8 @@ public partial class MainWindow : Window
         session.FrameReceived += frame => Dispatcher.BeginInvoke(() => { if (_session == session) Show(frame); });
         session.StatusChanged += text => Dispatcher.BeginInvoke(() => { if (_session == session) Status.Text = text; });
         session.BytesReceived += bytes => Dispatcher.BeginInvoke(() => { if (_session == session) ShowBytes(bytes); });
+        session.Reconnect = _settings.AutoReconnect;
+        session.Lost += text => Dispatcher.BeginInvoke(() => { if (_session == session) { Disconnect(); Status.Text = text; } });
         _session = session;
         Update();
         session.Start();
@@ -191,6 +195,8 @@ public partial class MainWindow : Window
     private void ClearReading()
     {
         _latest = null;
+        ClearRelative();
+        Beep(false);
         Big.Text = "—";
         Big.FontFamily = (FontFamily)FindResource("DisplayFont");
         BigUnit.Text = "";
@@ -216,6 +222,7 @@ public partial class MainWindow : Window
     {
         if (_session == null || _latest == null || Environment.TickCount64 - _lastFrame < _staleAfter) return;
         _latest = null;
+        Beep(false);
         _alarm = false;
         Big.ClearValue(TextBlock.ForegroundProperty);
         Big.FontFamily = (FontFamily)FindResource("DisplayFont");
@@ -243,6 +250,7 @@ public partial class MainWindow : Window
             // Limits and statistics of one quantity mean nothing for another.
             if (_unit.Length > 0) { LowBox.Clear(); HighBox.Clear(); }
             _stats.Clear();
+            ClearRelative();
             _unit = LimitUnit.Text = ro.BaseUnit;
         }
         if (!Graph.Paused) _stats.Add(ro.Value);
@@ -298,7 +306,9 @@ public partial class MainWindow : Window
         }
 
         Graph.Numbers = Numbers;
-        if (first != null) Track(first);
+        if (first != null) { Track(first); ShowRelative(first); }
+        // Below 30 Ω in the continuity mode.
+        Beep(_settings.ContinuityBeep && (frame.Features & Features.Beep) != 0 && first != null && Math.Abs(first.Value) < 30);
         Graph.Add(frame);
         _dde?.Publish(frame);
         WriteLog(frame);
@@ -457,6 +467,11 @@ public partial class MainWindow : Window
     {
         _settings.SevenSegment = SevenSegmentBox.IsChecked == true;
         _settings.Dde = DdeBox.IsChecked == true;
+
+        _settings.AutoReconnect = ReconnectBox.IsChecked == true;
+        _settings.ContinuityBeep = BeepBox.IsChecked == true;
+        if (_session != null) _session.Reconnect = _settings.AutoReconnect;
+        if (!_settings.ContinuityBeep) Beep(false);
         _settings.FullRange = Graph.FullRange = FullRangeBox.IsChecked == true;
         _settings.LogHeader = HeaderBox.IsChecked == true;
         _settings.LogTime = TimeBox.IsChecked == true;

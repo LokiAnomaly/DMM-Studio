@@ -126,6 +126,12 @@
                   </StackPanel>
                   <CheckBox x:Name="PolarityBox" Content="Either polarity (V, A)" IsChecked="True" Margin="0,0,0,8" VerticalAlignment="Center"/>
                 </WrapPanel>
+                <WrapPanel Margin="0,0,0,8">
+                  <ToggleButton x:Name="RelButton" Content="Relative Δ" Click="OnRelative" Margin="0,0,8,0"/>
+                  <Button Content="Mini window" Click="OnMini" Margin="0,0,8,0"/>
+                  <Button Content="Save graph…" Click="OnSaveGraph" Margin="0,0,8,0"/>
+                  <Button Content="Open log…" Click="OnOpenLog"/>
+                </WrapPanel>
                 <local:Plot x:Name="Graph" Height="200" ClipToBounds="True"
                             Line="{DynamicResource AccentFillColorDefaultBrush}"
                             GridLine="{DynamicResource CardStrokeColorDefaultBrush}"
@@ -182,6 +188,8 @@
                   <TextBlock Style="{StaticResource BodyStrong}" Text="DDE server"/>
                   <TextBlock Style="{StaticResource Caption}"  Text="Lets Excel and other programs read the meter, for example =DMM|'UT61E@COM2'!value"/>
                   <CheckBox x:Name="DdeBox" Content="Enable DDE" Click="OnOptionChanged" Margin="0,4,0,0"/>
+                  <CheckBox x:Name="ReconnectBox" Content="Reconnect automatically when the interface is lost" Click="OnOptionChanged" Margin="0,4,0,0"/>
+                  <CheckBox x:Name="BeepBox" Content="PC beep on continuity" Click="OnOptionChanged" Margin="0,4,0,0"/>
                 </StackPanel>
               </Border>
               <Border Style="{StaticResource Card}">

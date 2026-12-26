@@ -21,6 +21,9 @@ theme of [OpenLCR Studio](https://github.com/LokiAnomaly/openlcr-studio).
 - Large reading with optional seven-segment digits
 - Live trend graph with time span, pause and hover readout, and a scope trace for the UT81
 - Minimum, maximum and average
+- Always-on-top mini window, relative (Δ) mode and PC continuity beep
+- Save the graph as CSV or PNG, and reopen logs
+- Optional automatic reconnect
 - Low and high limit alarms that also work with swapped probes
 - Recording indicator, and logging to CSV or tab-separated files, including replay of data stored in the meter
 - DDE server for Excel and other programs
