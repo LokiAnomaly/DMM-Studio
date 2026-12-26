@@ -46,6 +46,10 @@ public partial class MainWindow : Window
         DdeBox.IsChecked = _settings.Dde;
         ReconnectBox.IsChecked = _settings.AutoReconnect;
         BeepBox.IsChecked = _settings.ContinuityBeep;
+        OhmsSlider.Value = _settings.BeepOhms;
+        HzSlider.Value = _settings.BeepHz;
+        VolumeSlider.Value = _settings.BeepVolume;
+        LabelBeep();
         FullRangeBox.IsChecked = Graph.FullRange = _settings.FullRange;
         HeaderBox.IsChecked = _settings.LogHeader;
         TimeBox.IsChecked = _settings.LogTime;
@@ -307,8 +311,8 @@ public partial class MainWindow : Window
 
         Graph.Numbers = Numbers;
         if (first != null) { Track(first); ShowRelative(first); }
-        // Below 30 Ω in the continuity mode.
-        Beep(_settings.ContinuityBeep && (frame.Features & Features.Beep) != 0 && first != null && Math.Abs(first.Value) < 30);
+        // Below the chosen resistance, in the continuity mode.
+        Beep(_settings.ContinuityBeep && (frame.Features & Features.Beep) != 0 && first != null && Math.Abs(first.Value) < _settings.BeepOhms);
         Graph.Add(frame);
         _dde?.Publish(frame);
         WriteLog(frame);

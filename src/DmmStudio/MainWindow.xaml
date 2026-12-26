@@ -190,6 +190,19 @@
                   <CheckBox x:Name="DdeBox" Content="Enable DDE" Click="OnOptionChanged" Margin="0,4,0,0"/>
                   <CheckBox x:Name="ReconnectBox" Content="Reconnect automatically when the interface is lost" Click="OnOptionChanged" Margin="0,4,0,0"/>
                   <CheckBox x:Name="BeepBox" Content="PC beep on continuity" Click="OnOptionChanged" Margin="0,4,0,0"/>
+                  <DockPanel Margin="28,4,0,0">
+                    <TextBlock x:Name="OhmsText" DockPanel.Dock="Left" Width="150" VerticalAlignment="Center"/>
+                    <Slider x:Name="OhmsSlider" Width="220" HorizontalAlignment="Left" Minimum="1" Maximum="200" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="OnBeepChanged" AutomationProperties.Name="Beep threshold"/>
+                  </DockPanel>
+                  <DockPanel Margin="28,4,0,0">
+                    <TextBlock x:Name="HzText" DockPanel.Dock="Left" Width="150" VerticalAlignment="Center"/>
+                    <Slider x:Name="HzSlider" Width="220" HorizontalAlignment="Left" Minimum="300" Maximum="4000" TickFrequency="100" IsSnapToTickEnabled="True" ValueChanged="OnBeepChanged" AutomationProperties.Name="Beep pitch"/>
+                  </DockPanel>
+                  <DockPanel Margin="28,4,0,0">
+                    <TextBlock x:Name="VolumeText" DockPanel.Dock="Left" Width="150" VerticalAlignment="Center"/>
+                    <Slider x:Name="VolumeSlider" Width="220" HorizontalAlignment="Left" Minimum="5" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" ValueChanged="OnBeepChanged" AutomationProperties.Name="Beep volume"/>
+                  </DockPanel>
+                  <Button Content="Test beep" Click="OnTestBeep" HorizontalAlignment="Left" Margin="28,6,0,0"/>
                 </StackPanel>
               </Border>
               <Border Style="{StaticResource Card}">

@@ -63,24 +63,55 @@ public partial class MainWindow
         RelButton.IsChecked = false;
     }
 
+    private void LabelBeep()
+    {
+        OhmsText.Text = $"Below {_settings.BeepOhms} Ω";
+        HzText.Text = $"Pitch {_settings.BeepHz} Hz";
+        VolumeText.Text = $"Volume {_settings.BeepVolume} %";
+    }
+
+    private void OnBeepChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_loading) return;
+        _settings.BeepOhms = (int)OhmsSlider.Value;
+        _settings.BeepHz = (int)HzSlider.Value;
+        _settings.BeepVolume = (int)VolumeSlider.Value;
+        _settings.Save();
+        LabelBeep();
+        // The next beep is made with the new sound.
+        Beep(false);
+        _tone?.Dispose();
+        _tone = null;
+    }
+
+    private void OnTestBeep(object sender, RoutedEventArgs e)
+    {
+        Beep(false);
+        (_tone ??= MakeTone()).Play();
+    }
+
     private void Beep(bool on)
     {
         if (on == _beeping) return;
         _beeping = on;
         if (!on) { _tone?.Stop(); return; }
-        if (_tone == null)
-        {
-            const int rate = 8000, hz = 2000;
-            var wav = new MemoryStream();
-            var w = new BinaryWriter(wav);
-            w.Write("RIFF"u8); w.Write(36 + rate * 2); w.Write("WAVEfmt "u8); w.Write(16);
-            w.Write((short)1); w.Write((short)1); w.Write(rate); w.Write(rate * 2);
-            w.Write((short)2); w.Write((short)16); w.Write("data"u8); w.Write(rate * 2);
-            for (var i = 0; i < rate; i++) w.Write((short)(8000 * Math.Sin(2 * Math.PI * hz * i / rate)));
-            wav.Position = 0;
-            _tone = new System.Media.SoundPlayer(wav);
-        }
-        _tone.PlayLooping();
+        (_tone ??= MakeTone()).PlayLooping();
+    }
+
+    /// <summary>One second of a sine wave; whole cycles, so it loops without a click.</summary>
+    private System.Media.SoundPlayer MakeTone()
+    {
+        const int rate = 22050;
+        var hz = Math.Clamp(_settings.BeepHz, 300, 4000);
+        var level = 320 * Math.Clamp(_settings.BeepVolume, 5, 100);
+        var wav = new MemoryStream();
+        var w = new BinaryWriter(wav);
+        w.Write("RIFF"u8); w.Write(36 + rate * 2); w.Write("WAVEfmt "u8); w.Write(16);
+        w.Write((short)1); w.Write((short)1); w.Write(rate); w.Write(rate * 2);
+        w.Write((short)2); w.Write((short)16); w.Write("data"u8); w.Write(rate * 2);
+        for (var i = 0; i < rate; i++) w.Write((short)(level * Math.Sin(2 * Math.PI * hz * i / rate)));
+        wav.Position = 0;
+        return new System.Media.SoundPlayer(wav);
     }
 
     private void OnSaveGraph(object sender, RoutedEventArgs e)

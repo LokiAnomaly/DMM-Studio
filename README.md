@@ -14,14 +14,19 @@ DMM Studio is a rebuild of **DMM.EXE** by Henrik "heha" Haftmann (version 1.12, 
 theme of [OpenLCR Studio](https://github.com/LokiAnomaly/openlcr-studio).
 
 > [!NOTE]
-> **Status:** confirmed working with a UNI-T UT61E on a COM port. Other meters and the USB cable are not yet confirmed on hardware.
+> **Status:** confirmed working with a UNI-T UT61E on a COM port. Other meters and the USB cable are not yet
+> confirmed on hardware.
+
+<p align="center">
+  <img src="screenshots/voltage%20-%20volts.png" alt="DMM Studio reading DC voltage from a UT61E" width="720">
+</p>
 
 ## Features
 
 - Large reading with optional seven-segment digits
 - Live trend graph with time span, pause and hover readout, and a scope trace for the UT81
 - Minimum, maximum and average
-- Always-on-top mini window, relative (Δ) mode and PC continuity beep
+- Always-on-top mini window, relative (Δ) mode and PC continuity beep (threshold, pitch and volume adjustable)
 - Save the graph as CSV or PNG, and reopen logs
 - Optional automatic reconnect
 - Low and high limit alarms that also work with swapped probes
