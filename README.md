@@ -116,7 +116,7 @@ dotnet publish src/DmmStudio -c Release -r win-x64 --self-contained false -o pub
 dotnet run --project tests/Dmm.Tests
 ```
 
-GitHub Actions builds both on every push to `main`. Pushing a tag such as `v1.1.0` also creates a release.
+GitHub Actions builds both on every push to `main`. Pushing a tag such as `v1.2.0` also creates a release.
 
 ## Licence and origins
 
