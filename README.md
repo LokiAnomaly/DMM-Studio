@@ -29,6 +29,8 @@ theme of [OpenLCR Studio](https://github.com/LokiAnomaly/openlcr-studio).
 - Always-on-top mini window, relative (Δ) mode and PC continuity beep (threshold, pitch and volume adjustable)
 - Save the graph as CSV or PNG, and reopen logs
 - Optional automatic reconnect
+- Tolerance pass/fail, and automatic capture of settled values for sorting parts
+- Global hotkey (Ctrl+Alt+M) to copy or type the reading
 - Low and high limit alarms that also work with swapped probes
 - Recording indicator, and logging to CSV or tab-separated files, including replay of data stored in the meter
 - DDE server for Excel and other programs

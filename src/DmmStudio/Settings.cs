@@ -12,6 +12,8 @@ public sealed record Settings
     public bool FullRange { get; set; }
     public bool AutoReconnect { get; set; }
     public bool ContinuityBeep { get; set; }
+    public bool Hotkey { get; set; }
+    public bool HotkeyTypes { get; set; }
     public int BeepOhms { get; set; } = 30;
     public int BeepHz { get; set; } = 2000;
     public int BeepVolume { get; set; } = 25;

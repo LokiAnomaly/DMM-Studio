@@ -100,6 +100,7 @@
                   </StackPanel>
                 </Viewbox>
                 <UniformGrid x:Name="Extra" Rows="1"/>
+                <TextBlock x:Name="Verdict" FontSize="24" FontWeight="SemiBold" HorizontalAlignment="Center" Visibility="Collapsed"/>
               </StackPanel>
             </Border>
 
@@ -117,6 +118,26 @@
                     <ComboBox x:Name="WindowList" SelectionChanged="OnWindowChanged" MinWidth="96" AutomationProperties.Name="Graph time span"/>
                     <ToggleButton x:Name="PauseButton" Content="Pause" Click="OnPause" Margin="8,0,0,0"/>
                   </StackPanel>
+                  <ToggleButton x:Name="RelButton" Content="Relative Δ" Click="OnRelative" Margin="0,0,8,8"/>
+                  <Button Content="Mini window" Click="OnMini" Margin="0,0,8,8"/>
+                  <Button Content="More ▾" Click="OnMore" Margin="0,0,0,8">
+                    <Button.ContextMenu>
+                      <ContextMenu>
+                        <MenuItem Header="Save graph…" Click="OnSaveGraph"/>
+                        <MenuItem Header="Open log…" Click="OnOpenLog"/>
+                      </ContextMenu>
+                    </Button.ContextMenu>
+                  </Button>
+                </WrapPanel>
+                <local:Plot x:Name="Graph" Height="200" ClipToBounds="True"
+                            Line="{DynamicResource AccentFillColorDefaultBrush}"
+                            GridLine="{DynamicResource CardStrokeColorDefaultBrush}"
+                            Label="{DynamicResource TextFillColorSecondaryBrush}"
+                            AutomationProperties.Name="Trend graph"/>
+                <TextBlock x:Name="StatsText" Style="{StaticResource Caption}" Margin="0,8,0,0"/>
+                <Expander Header="Alarms and tolerance" Margin="0,8,0,0">
+                  <StackPanel>
+                    <WrapPanel>
                   <StackPanel Orientation="Horizontal" Margin="0,0,16,8">
                     <TextBlock Text="Alarm ≤" VerticalAlignment="Center" Margin="0,0,6,0"/>
                     <TextBox x:Name="LowBox" Width="72" AutomationProperties.Name="Low limit"/>
@@ -125,19 +146,26 @@
                     <TextBlock x:Name="LimitUnit" VerticalAlignment="Center" MinWidth="20" Margin="6,0,0,0"/>
                   </StackPanel>
                   <CheckBox x:Name="PolarityBox" Content="Either polarity (V, A)" IsChecked="True" Margin="0,0,0,8" VerticalAlignment="Center"/>
-                </WrapPanel>
-                <WrapPanel Margin="0,0,0,8">
-                  <ToggleButton x:Name="RelButton" Content="Relative Δ" Click="OnRelative" Margin="0,0,8,0"/>
-                  <Button Content="Mini window" Click="OnMini" Margin="0,0,8,0"/>
-                  <Button Content="Save graph…" Click="OnSaveGraph" Margin="0,0,8,0"/>
-                  <Button Content="Open log…" Click="OnOpenLog"/>
-                </WrapPanel>
-                <local:Plot x:Name="Graph" Height="200" ClipToBounds="True"
-                            Line="{DynamicResource AccentFillColorDefaultBrush}"
-                            GridLine="{DynamicResource CardStrokeColorDefaultBrush}"
-                            Label="{DynamicResource TextFillColorSecondaryBrush}"
-                            AutomationProperties.Name="Trend graph"/>
-                <TextBlock x:Name="StatsText" Style="{StaticResource Caption}" Margin="0,8,0,0"/>
+                    </WrapPanel>
+                    <WrapPanel>
+                      <TextBlock Text="Nominal" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                      <TextBox x:Name="NominalBox" Width="90" ToolTip="For example 10k, 4.7u or 100n" AutomationProperties.Name="Nominal value"/>
+                      <TextBlock Text="±" VerticalAlignment="Center" Margin="8,0,6,0"/>
+                      <TextBox x:Name="PercentBox" Width="56" Text="1" AutomationProperties.Name="Tolerance in percent"/>
+                      <TextBlock Text="%" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                    </WrapPanel>
+                  </StackPanel>
+                </Expander>
+                <Expander Header="Captured values" Margin="0,8,0,0">
+                  <StackPanel>
+                    <CheckBox x:Name="CaptureBox" Content="Capture each value when it settles"/>
+                    <ListBox x:Name="CaptureList" Height="140" Margin="0,8"/>
+                    <StackPanel Orientation="Horizontal">
+                      <Button Content="Export…" Click="OnExportCaptures" Margin="0,0,8,0"/>
+                      <Button Content="Clear list" Click="OnClearCaptures"/>
+                    </StackPanel>
+                  </StackPanel>
+                </Expander>
               </StackPanel>
             </Border>
           </StackPanel>
@@ -203,6 +231,8 @@
                     <Slider x:Name="VolumeSlider" Width="220" HorizontalAlignment="Left" Minimum="5" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" ValueChanged="OnBeepChanged" AutomationProperties.Name="Beep volume"/>
                   </DockPanel>
                   <Button Content="Test beep" Click="OnTestBeep" HorizontalAlignment="Left" Margin="28,6,0,0"/>
+                  <CheckBox x:Name="HotkeyBox" Content="Ctrl+Alt+M anywhere copies the reading" Click="OnOptionChanged" Margin="0,8,0,0"/>
+                  <CheckBox x:Name="TypeBox" Content="Type it into the active program and press Enter instead" Click="OnOptionChanged" Margin="28,4,0,0"/>
                 </StackPanel>
               </Border>
               <Border Style="{StaticResource Card}">

@@ -50,6 +50,9 @@ public partial class MainWindow : Window
         HzSlider.Value = _settings.BeepHz;
         VolumeSlider.Value = _settings.BeepVolume;
         LabelBeep();
+        HotkeyBox.IsChecked = _settings.Hotkey;
+        TypeBox.IsChecked = _settings.HotkeyTypes;
+        SourceInitialized += (_, _) => ApplyHotkey();
         FullRangeBox.IsChecked = Graph.FullRange = _settings.FullRange;
         HeaderBox.IsChecked = _settings.LogHeader;
         TimeBox.IsChecked = _settings.LogTime;
@@ -200,6 +203,8 @@ public partial class MainWindow : Window
     {
         _latest = null;
         ClearRelative();
+        _stable.Reset();
+        Verdict.Visibility = Visibility.Collapsed;
         Beep(false);
         Big.Text = "—";
         Big.FontFamily = (FontFamily)FindResource("DisplayFont");
@@ -226,6 +231,8 @@ public partial class MainWindow : Window
     {
         if (_session == null || _latest == null || Environment.TickCount64 - _lastFrame < _staleAfter) return;
         _latest = null;
+        _stable.Reset();
+        Verdict.Visibility = Visibility.Collapsed;
         Beep(false);
         _alarm = false;
         Big.ClearValue(TextBlock.ForegroundProperty);
@@ -310,7 +317,7 @@ public partial class MainWindow : Window
         }
 
         Graph.Numbers = Numbers;
-        if (first != null) { Track(first); ShowRelative(first); }
+        if (first != null) { Track(first); Sort(first); ShowRelative(first); }
         // Below the chosen resistance, in the continuity mode.
         Beep(_settings.ContinuityBeep && (frame.Features & Features.Beep) != 0 && first != null && Math.Abs(first.Value) < _settings.BeepOhms);
         Graph.Add(frame);
@@ -474,6 +481,9 @@ public partial class MainWindow : Window
 
         _settings.AutoReconnect = ReconnectBox.IsChecked == true;
         _settings.ContinuityBeep = BeepBox.IsChecked == true;
+        _settings.Hotkey = HotkeyBox.IsChecked == true;
+        _settings.HotkeyTypes = TypeBox.IsChecked == true;
+        ApplyHotkey();
         if (_session != null) _session.Reconnect = _settings.AutoReconnect;
         if (!_settings.ContinuityBeep) Beep(false);
         _settings.FullRange = Graph.FullRange = FullRangeBox.IsChecked == true;
