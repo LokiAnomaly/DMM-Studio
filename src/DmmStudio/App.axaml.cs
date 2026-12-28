@@ -19,7 +19,7 @@ public partial class App : Application
             {
                 window.Opened += (_, _) =>
                 {
-                    Console.Error.WriteLine($"Transparency: requested {window.TransparencyLevelHint}; actual {window.ActualTransparencyLevel}.");
+                    Console.Error.WriteLine($"Transparency: requested {string.Join(", ", window.TransparencyLevelHint)}; actual {window.ActualTransparencyLevel}.");
                     Dispatcher.UIThread.Post(() => desktop.Shutdown());
                 };
             }

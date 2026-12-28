@@ -41,7 +41,7 @@ jobs:
           }
           Get-Content smoke.out, smoke.err
           if ($p.ExitCode -ne 0) { throw "The Avalonia window failed to start (exit code $($p.ExitCode))." }
-          if (-not (Select-String -Path smoke.err -Pattern "Transparency: requested Mica; actual Mica")) {
+          if (-not (Select-String -Path smoke.err -Pattern "Transparency: requested Mica; actual Mica\.")) {
             throw "The window did not achieve Mica transparency."
           }
 
