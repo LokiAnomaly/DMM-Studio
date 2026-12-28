@@ -117,7 +117,7 @@ public sealed class Plot : Control
     {
         string[] prefixes = ["p", "n", "µ", "m", "", "k", "M", "G"];
         var power = value == 0 || !double.IsFinite(value) ? 0 : (int)Math.Floor(Math.Log10(Math.Abs(value)) / 3);
-        if (unit is "°C" or "°F" or "%" or "°") power = 0;
+        if (unit is "°C" or "°F" or "%" or "°" || unit.StartsWith("dB", StringComparison.Ordinal)) power = 0;
         power = Math.Clamp(power, -4, 3);
         return $"{(value / Math.Pow(1000, power)).ToString("0.###", Numbers)} {prefixes[power + 4]}{unit}";
     }

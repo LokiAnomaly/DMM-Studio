@@ -53,13 +53,13 @@
     </ListBox>
 
     <DockPanel Grid.Column="1" Margin="24,16,24,16">
-      <Expander x:Name="Details" DockPanel.Dock="Bottom" Header="Details (bytes from the meter)" Margin="0,8,0,0">
+      <Expander x:Name="Details" DockPanel.Dock="Bottom" Header="Details (bytes from the meter)" Margin="0,8,12,0">
         <TextBox x:Name="Raw" Height="120" IsReadOnly="True" FontFamily="Cascadia Mono, Consolas" FontSize="12"
                  ScrollViewer.VerticalScrollBarVisibility="Auto" TextWrapping="Wrap" AutomationProperties.Name="Received bytes"/>
       </Expander>
 
         <!-- InfoBar -->
-        <Border x:Name="InfoBar" DockPanel.Dock="Bottom" CornerRadius="4" Padding="16,12" Margin="0,8,0,0"
+        <Border x:Name="InfoBar" DockPanel.Dock="Bottom" CornerRadius="4" Padding="16,12" Margin="0,8,12,0"
                 BorderThickness="1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                 IsVisible="False" AutomationProperties.LiveSetting="Assertive">
           <DockPanel>

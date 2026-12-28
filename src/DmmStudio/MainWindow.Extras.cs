@@ -172,7 +172,7 @@ public partial class MainWindow
             Graph.Numbers = Numbers;
             Graph.Load(log);
             foreach (var p in log.Points) _stats.Add(p.Value);
-            StatsText.Text = string.Create(CultureInfo.CurrentCulture, $"Min {_stats.Min:G5}   Max {_stats.Max:G5}   Average {_stats.Average:G5}   ({log.Unit})");
+            StatsText.Text = $"Min {Graph.Short(_stats.Min, log.Unit)}   Max {Graph.Short(_stats.Max, log.Unit)}   Average {Graph.Short(_stats.Average, log.Unit)}";
             Status.Text = $"Showing {Path.GetFileName(path)}.";
         }
         catch (Exception x) when (x is IOException or UnauthorizedAccessException) { Status.Text = $"Could not open: {x.Message}"; }

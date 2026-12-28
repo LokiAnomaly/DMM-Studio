@@ -265,9 +265,9 @@ public partial class MainWindow : Window
             _unit = LimitUnit.Text = ro.BaseUnit;
         }
         if (!Graph.Paused) _stats.Add(ro.Value);
-        string F(double v) => v.ToString("G5", Numbers);
+        string F(double v) => Graph.Short(v, _unit); // prefixed, like the graph labels
         StatsText.Text = _stats.Count == 0 ? "" :
-            $"Min {F(_stats.Min)}   Max {F(_stats.Max)}   Average {F(_stats.Average)}   ({_unit})";
+            $"Min {F(_stats.Min)}   Max {F(_stats.Max)}   Average {F(_stats.Average)}";
 
         var alarm = Alarm.IsTriggered(ro.Value, ro.BaseUnit, Limit(LowBox), Limit(HighBox), PolarityBox.IsChecked == true);
         if (alarm && !_alarm) System.Media.SystemSounds.Exclamation.Play();
