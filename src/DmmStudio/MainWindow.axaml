@@ -1,37 +1,56 @@
 <Window x:Class="DmmStudio.MainWindow"
-        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:DmmStudio"
-        Title="DMM Studio" Icon="app.ico" Width="960" Height="720" MinWidth="640" MinHeight="480"
-        WindowStartupLocation="CenterScreen" FontFamily="{StaticResource UiFont}" FontSize="14"
-        Closing="OnClosing" PreviewKeyDown="OnPreviewKeyDown">
-  <Grid>
+        Title="DMM Studio" Icon="/app.ico" TransparencyLevelHint="Mica" TransparencyBackgroundFallback="{DynamicResource WindowFallback}" Width="960" Height="720" MinWidth="640" MinHeight="480"
+        WindowStartupLocation="CenterScreen" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14"
+        KeyDown="OnPreviewKeyDown">
+  <Window.Styles>
+    <Style Selector="Window">
+      <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    <Style Selector="Window.inactive">
+      <Setter Property="Background" Value="{DynamicResource WindowFallback}"/>
+    </Style>
+    <Style Selector="ListBox#Nav ListBoxItem">
+      <Setter Property="Height" Value="36"/>
+      <Setter Property="Margin" Value="0,2"/>
+      <Setter Property="Padding" Value="12,0"/>
+    </Style>
+    <Style Selector="ListBox#Nav ListBoxItem:pointerover">
+      <Setter Property="Background" Value="{DynamicResource SubtleFill}"/>
+    </Style>
+    <Style Selector="ListBox#Nav ListBoxItem:selected">
+      <Setter Property="Background" Value="{DynamicResource SubtleFill}"/>
+    </Style>
+  </Window.Styles>
+  <Grid x:Name="LayoutRoot">
     <Grid.ColumnDefinitions>
-      <ColumnDefinition x:Name="NavColumn" Width="160"/>
+      <ColumnDefinition Width="160"/>
       <ColumnDefinition/>
     </Grid.ColumnDefinitions>
 
     <!-- Navigation pane -->
     <ListBox x:Name="Nav" Margin="4,8" BorderThickness="0" Background="Transparent"
              SelectionChanged="OnNavigate" AutomationProperties.Name="Pages">
-        <ListBoxItem AutomationProperties.Name="Meter" Style="{StaticResource NavItem}">
+        <ListBoxItem AutomationProperties.Name="Meter" >
           <StackPanel Orientation="Horizontal">
-            <TextBlock Style="{StaticResource Icon}" Text="&#xE9D9;" Margin="0,0,12,0"/><TextBlock Text="Meter"/>
+            <TextBlock Classes="icon" Text="&#xE9D9;" Margin="0,0,12,0"/><TextBlock Text="Meter"/>
           </StackPanel>
         </ListBoxItem>
-        <ListBoxItem AutomationProperties.Name="Log" Style="{StaticResource NavItem}">
+        <ListBoxItem AutomationProperties.Name="Log" >
           <StackPanel Orientation="Horizontal">
-            <TextBlock Style="{StaticResource Icon}" Text="&#xE8A5;" Margin="0,0,12,0"/><TextBlock Text="Log"/>
+            <TextBlock Classes="icon" Text="&#xE8A5;" Margin="0,0,12,0"/><TextBlock Text="Log"/>
           </StackPanel>
         </ListBoxItem>
-        <ListBoxItem AutomationProperties.Name="Settings" Style="{StaticResource NavItem}">
+        <ListBoxItem AutomationProperties.Name="Settings" >
           <StackPanel Orientation="Horizontal">
-            <TextBlock Style="{StaticResource Icon}" Text="&#xE713;" Margin="0,0,12,0"/><TextBlock Text="Settings"/>
+            <TextBlock Classes="icon" Text="&#xE713;" Margin="0,0,12,0"/><TextBlock Text="Settings"/>
           </StackPanel>
         </ListBoxItem>
-        <ListBoxItem AutomationProperties.Name="About" Style="{StaticResource NavItem}">
+        <ListBoxItem AutomationProperties.Name="About" >
           <StackPanel Orientation="Horizontal">
-            <TextBlock Style="{StaticResource Icon}" Text="&#xE946;" Margin="0,0,12,0"/><TextBlock Text="About"/>
+            <TextBlock Classes="icon" Text="&#xE946;" Margin="0,0,12,0"/><TextBlock Text="About"/>
           </StackPanel>
         </ListBoxItem>
     </ListBox>
@@ -39,22 +58,22 @@
     <DockPanel Grid.Column="1" Margin="24,16,24,16">
       <Expander x:Name="Details" DockPanel.Dock="Bottom" Header="Details (bytes from the meter)" Margin="0,8,0,0">
         <TextBox x:Name="Raw" Height="120" IsReadOnly="True" FontFamily="Cascadia Mono, Consolas" FontSize="12"
-                 VerticalScrollBarVisibility="Auto" TextWrapping="Wrap" AutomationProperties.Name="Received bytes"/>
+                 ScrollViewer.VerticalScrollBarVisibility="Auto" TextWrapping="Wrap" AutomationProperties.Name="Received bytes"/>
       </Expander>
 
         <!-- InfoBar -->
         <Border x:Name="InfoBar" DockPanel.Dock="Bottom" CornerRadius="4" Padding="16,12" Margin="0,8,0,0"
                 BorderThickness="1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-                Visibility="Collapsed" AutomationProperties.LiveSetting="Assertive">
+                IsVisible="False" AutomationProperties.LiveSetting="Assertive">
           <DockPanel>
             <Button DockPanel.Dock="Right" VerticalAlignment="Top" Click="OnDismissInfo"
-                    AutomationProperties.Name="Dismiss" ToolTip="Dismiss">
-              <TextBlock Style="{StaticResource Icon}" FontSize="12" Text="&#xE711;"/>
+                    AutomationProperties.Name="Dismiss" ToolTip.Tip="Dismiss">
+              <TextBlock Classes="icon" FontSize="12" Text="&#xE711;"/>
             </Button>
-            <TextBlock x:Name="InfoIcon" DockPanel.Dock="Left" Style="{StaticResource Icon}" VerticalAlignment="Top" Margin="0,2,12,0"/>
+            <TextBlock x:Name="InfoIcon" DockPanel.Dock="Left" Classes="icon" VerticalAlignment="Top" Margin="0,2,12,0"/>
             <StackPanel Margin="0,0,12,0">
-              <TextBlock x:Name="InfoTitle" Style="{StaticResource BodyStrong}"/>
-              <TextBlock x:Name="InfoMessage" Style="{StaticResource Body}"/>
+              <TextBlock x:Name="InfoTitle" Classes="strong"/>
+              <TextBlock x:Name="InfoMessage" />
             </StackPanel>
           </DockPanel>
         </Border>
@@ -63,16 +82,16 @@
         <Grid Margin="0,0,12,0">
           <!-- Meter page -->
           <StackPanel x:Name="MeterPage">
-            <Border Style="{StaticResource Card}">
+            <Border Classes="card">
               <StackPanel>
                 <DockPanel>
                   <Button x:Name="ConnectButton" DockPanel.Dock="Right" MinWidth="112" Margin="8,0,0,0"
-                          Style="{DynamicResource AccentButtonStyle}" Click="OnConnect">
-                    <AccessText x:Name="ConnectText"/>
+                          Classes="accent" Click="OnConnect">
+                    <TextBlock x:Name="ConnectText"/>
                   </Button>
                   <Button x:Name="RefreshButton" DockPanel.Dock="Right" Margin="8,0,0,0" Click="OnRefresh"
-                          AutomationProperties.Name="Refresh ports" ToolTip="Refresh ports (F5)">
-                    <TextBlock Style="{StaticResource Icon}" Text="&#xE72C;"/>
+                          AutomationProperties.Name="Refresh ports" ToolTip.Tip="Refresh ports (F5)">
+                    <TextBlock Classes="icon" Text="&#xE72C;"/>
                   </Button>
                   <Grid>
                     <Grid.ColumnDefinitions>
@@ -80,36 +99,44 @@
                       <ColumnDefinition Width="8"/>
                       <ColumnDefinition/>
                     </Grid.ColumnDefinitions>
-                    <ComboBox x:Name="MeterList" SelectionChanged="OnSelectionChanged" AutomationProperties.Name="Multimeter"/>
-                    <ComboBox x:Name="PortList" Grid.Column="2" SelectionChanged="OnSelectionChanged" AutomationProperties.Name="Interface"/>
+                    <ComboBox x:Name="MeterList" SelectionChanged="OnSelectionChanged" AutomationProperties.Name="Multimeter">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate><TextBlock Text="{Binding Name}"/></DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <ComboBox x:Name="PortList" Grid.Column="2" SelectionChanged="OnSelectionChanged" AutomationProperties.Name="Interface">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate><TextBlock Text="{Binding}"/></DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
                   </Grid>
                 </DockPanel>
-                <TextBlock x:Name="Status" Style="{StaticResource Caption}" Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite"/>
-                <TextBlock x:Name="Recording" Visibility="Collapsed" Foreground="{DynamicResource SystemFillColorCriticalBrush}"/>
+                <TextBlock x:Name="Status" Classes="caption" Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite"/>
+                <TextBlock x:Name="Recording" IsVisible="False" Foreground="{DynamicResource SystemFillColorCriticalBrush}"/>
               </StackPanel>
             </Border>
 
-            <Border Style="{StaticResource Card}">
+            <Border Classes="card">
               <StackPanel>
                 <WrapPanel x:Name="Symbols" MinHeight="26"/>
                 <Viewbox x:Name="ReadingBox" Height="150" Stretch="Uniform" StretchDirection="Both">
                   <StackPanel Orientation="Horizontal">
-                    <TextBlock x:Name="Big" FontSize="96" FontWeight="SemiBold" FontFamily="{StaticResource DisplayFont}" Text="—"/>
+                    <TextBlock x:Name="Big" FontSize="96" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Text="—"/>
                     <TextBlock x:Name="BigUnit" FontSize="48" VerticalAlignment="Bottom" Margin="16,0,0,14"
                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
                   </StackPanel>
                 </Viewbox>
                 <UniformGrid x:Name="Extra" Rows="1"/>
-                <TextBlock x:Name="Verdict" FontSize="24" FontWeight="SemiBold" HorizontalAlignment="Center" Visibility="Collapsed"/>
+                <TextBlock x:Name="Verdict" FontSize="24" FontWeight="SemiBold" HorizontalAlignment="Center" IsVisible="False"/>
               </StackPanel>
             </Border>
 
-            <Border Style="{StaticResource Card}">
+            <Border Classes="card">
               <StackPanel>
                 <DockPanel Margin="0,0,0,8">
-                  <Button DockPanel.Dock="Right" Click="OnClearGraph"><AccessText Text="C_lear"/></Button>
-                  <Button DockPanel.Dock="Right" Margin="0,0,8,0" Click="OnCopy" ToolTip="Copy the reading (Ctrl+C)">
-                    <AccessText Text="_Copy value"/>
+                  <Button DockPanel.Dock="Right" Click="OnClearGraph"><TextBlock Text="C_lear"/></Button>
+                  <Button DockPanel.Dock="Right" Margin="0,0,8,0" Click="OnCopy" ToolTip.Tip="Copy the reading (Ctrl+C)">
+                    <TextBlock Text="_Copy value"/>
                   </Button>
                   <CheckBox x:Name="FullRangeBox" Content="Scale to the meter's range" Click="OnOptionChanged" VerticalAlignment="Center"/>
                 </DockPanel>
@@ -134,7 +161,7 @@
                             GridLine="{DynamicResource CardStrokeColorDefaultBrush}"
                             Label="{DynamicResource TextFillColorSecondaryBrush}"
                             AutomationProperties.Name="Trend graph"/>
-                <TextBlock x:Name="StatsText" Style="{StaticResource Caption}" Margin="0,8,0,0"/>
+                <TextBlock x:Name="StatsText" Classes="caption" Margin="0,8,0,0"/>
                 <Expander Header="Alarms and tolerance" Margin="0,8,0,0">
                   <StackPanel>
                     <WrapPanel>
@@ -149,7 +176,7 @@
                     </WrapPanel>
                     <WrapPanel>
                       <TextBlock Text="Nominal" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                      <TextBox x:Name="NominalBox" Width="90" ToolTip="For example 10k, 4.7u or 100n" AutomationProperties.Name="Nominal value"/>
+                      <TextBox x:Name="NominalBox" Width="90" ToolTip.Tip="For example 10k, 4.7u or 100n" AutomationProperties.Name="Nominal value"/>
                       <TextBlock Text="±" VerticalAlignment="Center" Margin="8,0,6,0"/>
                       <TextBox x:Name="PercentBox" Width="56" Text="1" AutomationProperties.Name="Tolerance in percent"/>
                       <TextBlock Text="%" VerticalAlignment="Center" Margin="6,0,0,0"/>
@@ -171,50 +198,50 @@
           </StackPanel>
 
           <!-- Log page -->
-          <StackPanel x:Name="LogPage" Visibility="Collapsed" MaxWidth="720">
-            <TextBlock Style="{StaticResource Title}" Text="Log to file"/>
-              <Border Style="{StaticResource Card}">
+          <StackPanel x:Name="LogPage" IsVisible="False" MaxWidth="720">
+            <TextBlock Classes="title" Text="Log to file"/>
+              <Border Classes="card">
                 <StackPanel>
-                  <TextBlock Style="{StaticResource BodyStrong}" Text="File format"/>
-                  <TextBlock Style="{StaticResource Caption}"  Text="A .csv file uses your Windows list separator; other names are tab separated, as before. New data is appended."/>
+                  <TextBlock Classes="strong" Text="File format"/>
+                  <TextBlock Classes="caption"  Text="A .csv file uses your Windows list separator; other names are tab separated, as before. New data is appended."/>
                   <CheckBox x:Name="HeaderBox" Content="Three header lines (date, names, units)" Click="OnOptionChanged" Margin="0,4,0,0"/>
                   <CheckBox x:Name="TimeBox" Content="Time column, in seconds" Click="OnOptionChanged" Margin="0,4,0,0"/>
                   <CheckBox x:Name="PointBox" Content="Decimal point in log and DDE numbers, regardless of Windows (MATLAB)" Click="OnOptionChanged" Margin="0,4,0,0"/>
                 </StackPanel>
               </Border>
-              <Border Style="{StaticResource Card}">
+              <Border Classes="card">
                 <StackPanel>
-                  <TextBlock Style="{StaticResource BodyStrong}" Text="Data stored in the meter (UT61D and similar)"/>
-                  <TextBlock Style="{StaticResource Caption}"  Text="Leave empty for live logging. When you replay the meter's memory, enter when it was recorded and the interval."/>
-                  <TextBlock Style="{StaticResource Caption}" Margin="0,8,0,4" Text="Recording started, for example 2026-12-25 14:30"/>
+                  <TextBlock Classes="strong" Text="Data stored in the meter (UT61D and similar)"/>
+                  <TextBlock Classes="caption"  Text="Leave empty for live logging. When you replay the meter's memory, enter when it was recorded and the interval."/>
+                  <TextBlock Classes="caption" Margin="0,8,0,4" Text="Recording started, for example 2026-12-25 14:30"/>
                   <TextBox x:Name="StoredStart" AutomationProperties.Name="Recording start"/>
-                  <TextBlock Style="{StaticResource Caption}" Margin="0,8,0,4" Text="Interval in seconds"/>
+                  <TextBlock Classes="caption" Margin="0,8,0,4" Text="Interval in seconds"/>
                   <TextBox x:Name="StoredInterval" AutomationProperties.Name="Sample interval"/>
                 </StackPanel>
               </Border>
-              <Border Style="{StaticResource Card}">
+              <Border Classes="card">
                 <DockPanel>
-                  <Button x:Name="LogButton" DockPanel.Dock="Right" MinWidth="140" Style="{DynamicResource AccentButtonStyle}" Click="OnToggleLog">
-                    <AccessText x:Name="LogButtonText"/>
+                  <Button x:Name="LogButton" DockPanel.Dock="Right" MinWidth="140" Classes="accent" Click="OnToggleLog">
+                    <TextBlock x:Name="LogButtonText"/>
                   </Button>
-                  <TextBlock x:Name="LogStatus" Style="{StaticResource Body}" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                  <TextBlock x:Name="LogStatus"  VerticalAlignment="Center" Margin="0,0,16,0"/>
                 </DockPanel>
               </Border>
           </StackPanel>
 
           <!-- Settings page -->
-          <StackPanel x:Name="SettingsPage" Visibility="Collapsed" MaxWidth="720">
-            <TextBlock Style="{StaticResource Title}" Text="Settings"/>
-              <Border Style="{StaticResource Card}">
+          <StackPanel x:Name="SettingsPage" IsVisible="False" MaxWidth="720">
+            <TextBlock Classes="title" Text="Settings"/>
+              <Border Classes="card">
                 <StackPanel>
-                  <TextBlock Style="{StaticResource BodyStrong}" Text="Display"/>
+                  <TextBlock Classes="strong" Text="Display"/>
                   <CheckBox x:Name="SevenSegmentBox" Content="Seven-segment digits" Click="OnOptionChanged" Margin="0,4,0,0"/>
                 </StackPanel>
               </Border>
-              <Border Style="{StaticResource Card}">
+              <Border Classes="card">
                 <StackPanel>
-                  <TextBlock Style="{StaticResource BodyStrong}" Text="DDE server"/>
-                  <TextBlock Style="{StaticResource Caption}"  Text="Lets Excel and other programs read the meter, for example =DMM|'UT61E@COM2'!value"/>
+                  <TextBlock Classes="strong" Text="DDE server"/>
+                  <TextBlock Classes="caption"  Text="Lets Excel and other programs read the meter, for example =DMM|'UT61E@COM2'!value"/>
                   <CheckBox x:Name="DdeBox" Content="Enable DDE" Click="OnOptionChanged" Margin="0,4,0,0"/>
                   <CheckBox x:Name="ReconnectBox" Content="Reconnect automatically when the interface is lost" Click="OnOptionChanged" Margin="0,4,0,0"/>
                   <CheckBox x:Name="BeepBox" Content="PC beep on continuity" Click="OnOptionChanged" Margin="0,4,0,0"/>
@@ -235,38 +262,39 @@
                   <CheckBox x:Name="TypeBox" Content="Type it into the active program and press Enter instead" Click="OnOptionChanged" Margin="28,4,0,0"/>
                 </StackPanel>
               </Border>
-              <Border Style="{StaticResource Card}">
+              <Border Classes="card">
                 <StackPanel>
-                  <TextBlock Style="{StaticResource BodyStrong}" Text="More than one multimeter"/>
-                  <TextBlock Style="{StaticResource Caption}"  Text="Each window reads one meter."/>
-                  <Button HorizontalAlignment="Left" Margin="0,8,0,0" Click="OnNewWindow"><AccessText Text="Open _new window"/></Button>
+                  <TextBlock Classes="strong" Text="More than one multimeter"/>
+                  <TextBlock Classes="caption"  Text="Each window reads one meter."/>
+                  <Button HorizontalAlignment="Left" Margin="0,8,0,0" Click="OnNewWindow"><TextBlock Text="Open _new window"/></Button>
                 </StackPanel>
               </Border>
           </StackPanel>
 
           <!-- About page -->
-          <StackPanel x:Name="AboutPage" Visibility="Collapsed" MaxWidth="720">
-            <TextBlock Style="{StaticResource Title}" Text="About"/>
-            <Border Style="{StaticResource Card}">
+          <StackPanel x:Name="AboutPage" IsVisible="False" MaxWidth="720">
+            <TextBlock Classes="title" Text="About"/>
+            <Border Classes="card">
               <DockPanel>
-                <Image DockPanel.Dock="Left" Source="about.png" Width="64" Height="64" RenderOptions.BitmapScalingMode="HighQuality" Margin="0,0,16,0" VerticalAlignment="Top"/>
+                <Image DockPanel.Dock="Left" Source="/about.png" Width="64" Height="64" Margin="0,0,16,0" VerticalAlignment="Top"/>
                 <StackPanel>
-                  <TextBlock FontSize="20" FontWeight="SemiBold" FontFamily="{StaticResource DisplayFont}" Text="DMM Studio"/>
-                  <TextBlock x:Name="VersionText" Style="{StaticResource Caption}"/>
-                  <TextBlock Style="{StaticResource Body}" Margin="0,8,0,0" Text="© 2026 LokiAnomaly"/>
-                  <TextBlock Style="{StaticResource Body}" Margin="0,4,0,0">
-                    <Hyperlink NavigateUri="https://github.com/LokiAnomaly/DMM-Studio" RequestNavigate="OnOpenLink">github.com/LokiAnomaly/DMM-Studio</Hyperlink>
+                  <TextBlock FontSize="20" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Text="DMM Studio"/>
+                  <TextBlock x:Name="VersionText" Classes="caption"/>
+                  <TextBlock  Margin="0,8,0,0" Text="© 2026 LokiAnomaly"/>
+                  <TextBlock  Margin="0,4,0,0">
+                    <TextBlock Text="github.com/LokiAnomaly/DMM-Studio" Foreground="{DynamicResource AccentFill}"
+                               TextDecorations="Underline" Cursor="Hand" PointerPressed="OnOpenLink"/>
                   </TextBlock>
                 </StackPanel>
               </DockPanel>
             </Border>
-            <Border Style="{StaticResource Card}">
+            <Border Classes="card">
               <StackPanel>
-                <TextBlock Style="{StaticResource BodyStrong}" Text="Credits"/>
-                <TextBlock Style="{StaticResource Body}" Margin="0,4,0,0"
+                <TextBlock Classes="strong" Text="Credits"/>
+                <TextBlock  Margin="0,4,0,0"
                            Text="Meter protocols ported from DMM.EXE by Henrik “heha” Haftmann. Window shell and theme from OpenLCR Studio."/>
-                <TextBlock Style="{StaticResource BodyStrong}" Margin="0,12,0,0" Text="Licence"/>
-                <TextBlock Style="{StaticResource Body}" Margin="0,4,0,0"
+                <TextBlock Classes="strong" Margin="0,12,0,0" Text="Licence"/>
+                <TextBlock  Margin="0,4,0,0"
                            Text="Free software under the GNU General Public License, version 3. It comes without any warranty. See the LICENSE file."/>
               </StackPanel>
             </Border>

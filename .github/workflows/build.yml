@@ -29,10 +29,27 @@ jobs:
       - name: Publish (standalone)
         run: dotnet publish src/DmmStudio -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o out/standalone
 
+      - name: Verify the Mica window starts
+        shell: pwsh
+        run: |
+          $p = Start-Process out/standalone/DMM-Studio.exe -ArgumentList "--smoke-test" -PassThru `
+            -RedirectStandardOutput smoke.out -RedirectStandardError smoke.err
+          if (-not $p.WaitForExit(90000)) {
+            $p.Kill()
+            Get-Content smoke.out, smoke.err
+            throw "The Avalonia window did not finish starting."
+          }
+          Get-Content smoke.out, smoke.err
+          if ($p.ExitCode -ne 0) { throw "The Avalonia window failed to start (exit code $($p.ExitCode))." }
+          if (-not (Select-String -Path smoke.err -Pattern "Transparency: requested Mica; actual Mica")) {
+            throw "The window did not achieve Mica transparency."
+          }
+
       - name: Include the license and readme
         run: |
           Copy-Item LICENSE, README.md out/framework
           Copy-Item LICENSE, README.md out/standalone
+          Remove-Item out/framework/*.pdb, out/standalone/*.pdb -ErrorAction SilentlyContinue
 
       - uses: actions/upload-artifact@v7
         with:

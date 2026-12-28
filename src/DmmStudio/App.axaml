@@ -1,0 +1,65 @@
+<Application x:Class="DmmStudio.App"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             RequestedThemeVariant="Default">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="WindowFallback" Color="#F3F3F3"/>
+          <SolidColorBrush x:Key="CardFill" Color="#B3FFFFFF"/>
+          <SolidColorBrush x:Key="CardStroke" Color="#1A000000"/>
+          <SolidColorBrush x:Key="SubtleFill" Color="#12000000"/>
+          <SolidColorBrush x:Key="TextSecondary" Color="#99000000"/>
+          <SolidColorBrush x:Key="AccentFill" Color="#0067C0"/>
+          <SolidColorBrush x:Key="CriticalFill" Color="#C42B1C"/>
+          <SolidColorBrush x:Key="SuccessFill" Color="#0F7B0F"/>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="WindowFallback" Color="#202020"/>
+          <SolidColorBrush x:Key="CardFill" Color="#0DFFFFFF"/>
+          <SolidColorBrush x:Key="CardStroke" Color="#26FFFFFF"/>
+          <SolidColorBrush x:Key="SubtleFill" Color="#12FFFFFF"/>
+          <SolidColorBrush x:Key="TextSecondary" Color="#B3FFFFFF"/>
+          <SolidColorBrush x:Key="AccentFill" Color="#60CDFF"/>
+          <SolidColorBrush x:Key="CriticalFill" Color="#FF99A4"/>
+          <SolidColorBrush x:Key="SuccessFill" Color="#6CCB5F"/>
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+  <Application.Styles>
+    <FluentTheme/>
+    <Style Selector="TextBlock.title">
+      <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI"/>
+      <Setter Property="FontSize" Value="28"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Margin" Value="0,0,0,16"/>
+    </Style>
+    <Style Selector="TextBlock.strong">
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style Selector="TextBlock.caption">
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style Selector="TextBlock.icon">
+      <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
+      <Setter Property="FontSize" Value="16"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="{DynamicResource CardFill}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource CardStroke}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="Padding" Value="16"/>
+      <Setter Property="Margin" Value="0,0,0,8"/>
+    </Style>
+    <Style Selector="Button.accent">
+      <Setter Property="Background" Value="{DynamicResource AccentFill}"/>
+    </Style>
+  </Application.Styles>
+</Application>
