@@ -33,7 +33,7 @@ public partial class MainWindow
             Width = 320,
             Height = 140,
             Topmost = true,
-            Background = ThemeBrush("WindowFallback"),
+            [!BackgroundProperty] = new Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("SolidBackgroundFillColorBaseBrush"),
             Content = new Viewbox { Child = row, Margin = new Thickness(8) },
         };
         _mini.Closed += (_, _) => _mini = null;
@@ -146,7 +146,10 @@ public partial class MainWindow
     {
         var size = new PixelSize(Math.Max(1, (int)Graph.Bounds.Width * 2), Math.Max(1, (int)Graph.Bounds.Height * 2));
         using var bitmap = new RenderTargetBitmap(size, new Vector(192, 192));
-        bitmap.Render(Graph);
+        // The graph itself is transparent; give the picture the window colour, as the WPF version did.
+        Graph.Backdrop = ThemeBrush("SolidBackgroundFillColorBaseBrush") ?? Brushes.White;
+        try { bitmap.Render(Graph); }
+        finally { Graph.Backdrop = null; }
         using var file = File.Create(path);
         bitmap.Save(file, PngBitmapEncoderOptions.Default);
     }

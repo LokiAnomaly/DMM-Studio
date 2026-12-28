@@ -3,8 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:DmmStudio"
         Title="DMM Studio" Icon="/app.ico" TransparencyLevelHint="Mica" TransparencyBackgroundFallback="{DynamicResource WindowFallback}" Width="960" Height="720" MinWidth="640" MinHeight="480"
-        WindowStartupLocation="CenterScreen" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14"
-        KeyDown="OnPreviewKeyDown">
+        WindowStartupLocation="CenterScreen" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14">
   <Window.Styles>
     <Style Selector="Window">
       <Setter Property="Background" Value="Transparent"/>
@@ -12,16 +11,14 @@
     <Style Selector="Window.inactive">
       <Setter Property="Background" Value="{DynamicResource WindowFallback}"/>
     </Style>
+    <!-- Fluent2 draws hover, selection and the accent pill. MinWidth 0 lets the narrow pane fit. -->
     <Style Selector="ListBox#Nav ListBoxItem">
-      <Setter Property="Height" Value="36"/>
+      <Setter Property="MinWidth" Value="0"/>
+      <Setter Property="MinHeight" Value="36"/>
       <Setter Property="Margin" Value="0,2"/>
-      <Setter Property="Padding" Value="12,0"/>
     </Style>
-    <Style Selector="ListBox#Nav ListBoxItem:pointerover">
-      <Setter Property="Background" Value="{DynamicResource SubtleFill}"/>
-    </Style>
-    <Style Selector="ListBox#Nav ListBoxItem:selected">
-      <Setter Property="Background" Value="{DynamicResource SubtleFill}"/>
+    <Style Selector="ListBox#Nav TextBlock">
+      <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
   </Window.Styles>
   <Grid x:Name="LayoutRoot">
@@ -73,7 +70,7 @@
             <TextBlock x:Name="InfoIcon" DockPanel.Dock="Left" Classes="icon" VerticalAlignment="Top" Margin="0,2,12,0"/>
             <StackPanel Margin="0,0,12,0">
               <TextBlock x:Name="InfoTitle" Classes="strong"/>
-              <TextBlock x:Name="InfoMessage" />
+              <TextBlock x:Name="InfoMessage" Classes="body"/>
             </StackPanel>
           </DockPanel>
         </Border>
@@ -87,7 +84,7 @@
                 <DockPanel>
                   <Button x:Name="ConnectButton" DockPanel.Dock="Right" MinWidth="112" Margin="8,0,0,0"
                           Classes="accent" Click="OnConnect">
-                    <TextBlock x:Name="ConnectText"/>
+                    <AccessText x:Name="ConnectText"/>
                   </Button>
                   <Button x:Name="RefreshButton" DockPanel.Dock="Right" Margin="8,0,0,0" Click="OnRefresh"
                           AutomationProperties.Name="Refresh ports" ToolTip.Tip="Refresh ports (F5)">
@@ -134,9 +131,9 @@
             <Border Classes="card">
               <StackPanel>
                 <DockPanel Margin="0,0,0,8">
-                  <Button DockPanel.Dock="Right" Click="OnClearGraph"><TextBlock Text="C_lear"/></Button>
+                  <Button DockPanel.Dock="Right" Click="OnClearGraph"><AccessText Text="C_lear"/></Button>
                   <Button DockPanel.Dock="Right" Margin="0,0,8,0" Click="OnCopy" ToolTip.Tip="Copy the reading (Ctrl+C)">
-                    <TextBlock Text="_Copy value"/>
+                    <AccessText Text="_Copy value"/>
                   </Button>
                   <CheckBox x:Name="FullRangeBox" Content="Scale to the meter's range" Click="OnOptionChanged" VerticalAlignment="Center"/>
                 </DockPanel>
@@ -222,9 +219,9 @@
               <Border Classes="card">
                 <DockPanel>
                   <Button x:Name="LogButton" DockPanel.Dock="Right" MinWidth="140" Classes="accent" Click="OnToggleLog">
-                    <TextBlock x:Name="LogButtonText"/>
+                    <AccessText x:Name="LogButtonText"/>
                   </Button>
-                  <TextBlock x:Name="LogStatus"  VerticalAlignment="Center" Margin="0,0,16,0"/>
+                  <TextBlock x:Name="LogStatus" Classes="body" VerticalAlignment="Center" Margin="0,0,16,0"/>
                 </DockPanel>
               </Border>
           </StackPanel>
@@ -266,7 +263,7 @@
                 <StackPanel>
                   <TextBlock Classes="strong" Text="More than one multimeter"/>
                   <TextBlock Classes="caption"  Text="Each window reads one meter."/>
-                  <Button HorizontalAlignment="Left" Margin="0,8,0,0" Click="OnNewWindow"><TextBlock Text="Open _new window"/></Button>
+                  <Button HorizontalAlignment="Left" Margin="0,8,0,0" Click="OnNewWindow"><AccessText Text="Open _new window"/></Button>
                 </StackPanel>
               </Border>
           </StackPanel>
@@ -276,25 +273,23 @@
             <TextBlock Classes="title" Text="About"/>
             <Border Classes="card">
               <DockPanel>
-                <Image DockPanel.Dock="Left" Source="/about.png" Width="64" Height="64" Margin="0,0,16,0" VerticalAlignment="Top"/>
+                <Image DockPanel.Dock="Left" Source="/about.png" RenderOptions.BitmapInterpolationMode="HighQuality" Width="64" Height="64" Margin="0,0,16,0" VerticalAlignment="Top"/>
                 <StackPanel>
                   <TextBlock FontSize="20" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Text="DMM Studio"/>
                   <TextBlock x:Name="VersionText" Classes="caption"/>
-                  <TextBlock  Margin="0,8,0,0" Text="© 2026 LokiAnomaly"/>
-                  <TextBlock  Margin="0,4,0,0">
-                    <TextBlock Text="github.com/LokiAnomaly/DMM-Studio" Foreground="{DynamicResource AccentFill}"
-                               TextDecorations="Underline" Cursor="Hand" PointerPressed="OnOpenLink"/>
-                  </TextBlock>
+                  <TextBlock Classes="body" Margin="0,8,0,0" Text="© 2026 LokiAnomaly"/>
+                  <HyperlinkButton Margin="0,4,0,0" Padding="0" Content="github.com/LokiAnomaly/DMM-Studio"
+                                   NavigateUri="https://github.com/LokiAnomaly/DMM-Studio"/>
                 </StackPanel>
               </DockPanel>
             </Border>
             <Border Classes="card">
               <StackPanel>
                 <TextBlock Classes="strong" Text="Credits"/>
-                <TextBlock  Margin="0,4,0,0"
+                <TextBlock Classes="body" Margin="0,4,0,0"
                            Text="Meter protocols ported from DMM.EXE by Henrik “heha” Haftmann. Window shell and theme from OpenLCR Studio."/>
                 <TextBlock Classes="strong" Margin="0,12,0,0" Text="Licence"/>
-                <TextBlock  Margin="0,4,0,0"
+                <TextBlock Classes="body" Margin="0,4,0,0"
                            Text="Free software under the GNU General Public License, version 3. It comes without any warranty. See the LICENSE file."/>
               </StackPanel>
             </Border>

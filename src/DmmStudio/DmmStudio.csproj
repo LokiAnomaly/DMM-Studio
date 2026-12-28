@@ -25,7 +25,7 @@
     <AvaloniaResource Include="Fonts\dmm-segments.ttf"/>
     <PackageReference Include="Avalonia" Version="12.2.2"/>
     <PackageReference Include="Avalonia.Desktop" Version="12.2.2"/>
-    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2"/>
+    <PackageReference Include="Avalonia.Themes.Fluent2" Version="12.2.2"/>
     <PackageReference Include="System.Windows.Extensions" Version="11.0.0"/>
   </ItemGroup>
 </Project>

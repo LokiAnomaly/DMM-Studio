@@ -19,6 +19,8 @@ public sealed class Plot : Control
     public static readonly StyledProperty<IBrush> LabelProperty = AvaloniaProperty.Register<Plot, IBrush>(nameof(Label), Brushes.Gray);
 
     public bool FullRange { get; set; }
+    /// <summary>Painted behind the graph while it is saved as a picture.</summary>
+    public IBrush? Backdrop { get; set; }
     public NumberFormatInfo Numbers { get; set; } = CultureInfo.CurrentCulture.NumberFormat;
     /// <summary>Time span shown, in milliseconds; 0 shows everything.</summary>
     public long Window { get; set; }
@@ -98,7 +100,7 @@ public sealed class Plot : Control
     {
         base.Render(dc);
         var area = new Rect(Bounds.Size);
-        dc.DrawRectangle(Brushes.Transparent, null, area); // lets the mouse be seen
+        dc.DrawRectangle(Backdrop ?? Brushes.Transparent, null, area); // lets the mouse be seen
         if (area.Width < 80 || area.Height < 40) return;
         if (_scope is { } scope) DrawScope(dc, area, scope);
         else DrawTrend(dc, area);
@@ -159,6 +161,7 @@ public sealed class Plot : Control
                 .ToList();
             g.BeginFigure(At(points[0]), false);
             foreach (var point in points.Skip(1).Select(At)) g.LineTo(point);
+            g.EndFigure(false);
         }
         dc.DrawGeometry(null, new Pen(Line, 2), geometry);
         dc.DrawEllipse(Line, null, At(shown[^1]), 3, 3);
@@ -203,6 +206,7 @@ public sealed class Plot : Control
                 g.BeginFigure(At(0, scope.Samples[0] + scope.Offset), false);
                 foreach (var point in Enumerable.Range(1, n - 1).Select(i => At(i, scope.Samples[i] + scope.Offset)))
                     g.LineTo(point);
+                g.EndFigure(false);
             }
             dc.DrawGeometry(null, new Pen(Line, 2), geometry);
             // Trigger cross

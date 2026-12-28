@@ -34,6 +34,8 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         Closing += OnClosing;
+        // Tunnel, like WPF PreviewKeyDown: shortcuts are seen before the focused control takes the key.
+        AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
         Activated += (_, _) => Classes.Set("inactive", false);
         Deactivated += (_, _) => Classes.Set("inactive", true);
         SizeChanged += (_, _) => FitNavigation();
@@ -211,7 +213,7 @@ public partial class MainWindow : Window
         Extra.Children.Clear();
         ResetGraph();
         _alarm = false;
-        Big.ClearValue(TextBlock.ForegroundProperty);
+        Big.Classes.Set("alarm", false);
         _unit = LimitUnit.Text = "";
         Raw.Text = "";
     }
@@ -233,7 +235,7 @@ public partial class MainWindow : Window
         Verdict.IsVisible = false;
         Beep(false);
         _alarm = false;
-        Big.ClearValue(TextBlock.ForegroundProperty);
+        Big.Classes.Set("alarm", false);
         Big.FontFamily = DisplayFont;
         Big.Text = "—";
         BigUnit.Text = "";
@@ -270,8 +272,7 @@ public partial class MainWindow : Window
         var alarm = Alarm.IsTriggered(ro.Value, ro.BaseUnit, Limit(LowBox), Limit(HighBox), PolarityBox.IsChecked == true);
         if (alarm && !_alarm) System.Media.SystemSounds.Exclamation.Play();
         _alarm = alarm;
-        if (alarm) Big.Foreground = ThemeBrush("CriticalFill");
-        else Big.ClearValue(TextBlock.ForegroundProperty);
+        Big.Classes.Set("alarm", alarm);
     }
 
     private void OnPause(object sender, RoutedEventArgs e) => Graph.Paused = PauseButton.IsChecked == true;
@@ -348,12 +349,11 @@ public partial class MainWindow : Window
             if ((features & flag) == 0) continue;
             var border = new Border
             {
+                Classes = { "chip" },
                 Margin = new Thickness(0, 0, 6, 0), Padding = new Thickness(8, 2, 8, 2),
                 CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1),
                 Child = new TextBlock { Text = text, FontSize = 12, FontWeight = FontWeight.SemiBold },
             };
-            border.BorderBrush = ThemeBrush("CardStroke");
-            border.Background = ThemeBrush("SubtleFill");
             Symbols.Children.Add(border);
         }
     }
@@ -522,12 +522,6 @@ public partial class MainWindow : Window
         if (Environment.ProcessPath is { } path) Process.Start(path);
     }
 
-    private void OnOpenLink(object? sender, RoutedEventArgs e)
-    {
-        try { Process.Start(new ProcessStartInfo("https://github.com/LokiAnomaly/DMM-Studio") { UseShellExecute = true }); }
-        catch (Win32Exception ex) { ShowInfo(Severity.Caution, "Could not open the browser", ex.Message); }
-    }
-
     private void OnNavigate(object sender, SelectionChangedEventArgs e)
     {
         Control[] pages = [MeterPage, LogPage, SettingsPage, AboutPage];
@@ -545,21 +539,24 @@ public partial class MainWindow : Window
             Severity.Caution => ("Caution", "\uE7BA"),
             _ => ("Critical", "\uEA39"),
         };
-        InfoBar.Background = ThemeBrush(kind == "Critical" ? "CriticalFill" : kind == "Success" ? "SuccessFill" : "AccentFill");
-        InfoIcon.Foreground = InfoBar.Background;
+        foreach (var name in (string[])["success", "caution", "critical"])
+        {
+            InfoBar.Classes.Set(name, name.Equals(kind, StringComparison.OrdinalIgnoreCase));
+            InfoIcon.Classes.Set(name, name.Equals(kind, StringComparison.OrdinalIgnoreCase));
+        }
         InfoIcon.Text = glyph;
         InfoTitle.Text = title;
         InfoMessage.Text = message;
         InfoBar.IsVisible = true;
     }
 
-    private IBrush ThemeBrush(string key) =>
-        ResourceNodeExtensions.FindResource(this, key) as IBrush
-        ?? throw new InvalidOperationException($"Theme resource '{key}' is not a brush.");
+    /// <summary>The brush for the light or dark mode in use, or null. A missing colour must not end the app.</summary>
+    private IBrush? ThemeBrush(string key) =>
+        this.TryFindResource(key, ActualThemeVariant, out var value) ? value as IBrush : null;
 
     private void OnDismissInfo(object sender, RoutedEventArgs e) => InfoBar.IsVisible = false;
 
-    private void OnPreviewKeyDown(object sender, KeyEventArgs e)
+    private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
     {
         var control = e.KeyModifiers.HasFlag(KeyModifiers.Control);
         if (e.Key == Key.F5 && _session == null)

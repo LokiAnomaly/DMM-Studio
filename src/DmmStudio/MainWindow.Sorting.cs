@@ -20,7 +20,8 @@ public partial class MainWindow
             var off = Tolerance.Deviation(ro.Value, nominal);
             var pass = Math.Abs(off) <= percent;
             result = $"{(pass ? "PASS" : "FAIL")}  {off.ToString("+0.##;-0.##;0", Numbers)} %";
-            Verdict.Foreground = ThemeBrush(pass ? "SuccessFill" : "CriticalFill");
+            Verdict.Classes.Set("pass", pass);
+            Verdict.Classes.Set("fail", !pass);
         }
         Verdict.Text = result;
         Verdict.IsVisible = result.Length > 0;
