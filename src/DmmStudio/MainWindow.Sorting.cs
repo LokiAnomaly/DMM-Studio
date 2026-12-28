@@ -1,10 +1,7 @@
 using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Interop;
+using Avalonia.Controls;
 using Dmm.Core;
 
 namespace DmmStudio;
@@ -17,24 +14,26 @@ public partial class MainWindow
     private void Sort(Readout ro)
     {
         var result = "";
-        if (double.IsFinite(ro.Value) && Tolerance.Parse(NominalBox.Text) is > 0 and var nominal
-            && Tolerance.Parse(PercentBox.Text) is { } percent)
+        if (double.IsFinite(ro.Value) && Tolerance.Parse(NominalBox.Text ?? "") is > 0 and var nominal
+            && Tolerance.Parse(PercentBox.Text ?? "") is { } percent)
         {
             var off = Tolerance.Deviation(ro.Value, nominal);
             var pass = Math.Abs(off) <= percent;
             result = $"{(pass ? "PASS" : "FAIL")}  {off.ToString("+0.##;-0.##;0", Numbers)} %";
-            Verdict.SetResourceReference(TextBlock.ForegroundProperty, pass ? "SystemFillColorSuccessBrush" : "SystemFillColorCriticalBrush");
+            Verdict.Classes.Set("pass", pass);
+            Verdict.Classes.Set("fail", !pass);
         }
         Verdict.Text = result;
-        Verdict.Visibility = result.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        Verdict.IsVisible = result.Length > 0;
 
         if (CaptureBox.IsChecked != true) return;
         // Under 50 counts is taken as probes in the air.
         var open = !int.TryParse(new string(ro.Digits.Where(char.IsAsciiDigit).ToArray()), out var counts) || counts < 50;
         if (!_stable.Add(ro.Value, open)) return;
         _captures.Add((DateTime.Now, ro.Value, ro.BaseUnit, result));
-        CaptureList.Items.Add($"{_captures.Count}.  {OnScreen(ro.Digits)} {ro.DisplayUnit}   {result}");
-        CaptureList.ScrollIntoView(CaptureList.Items[^1]);
+        var item = $"{_captures.Count}.  {OnScreen(ro.Digits)} {ro.DisplayUnit}   {result}";
+        CaptureList.Items.Add(item);
+        CaptureList.ScrollIntoView(item);
         System.Media.SystemSounds.Asterisk.Play();
     }
 
@@ -45,21 +44,24 @@ public partial class MainWindow
         _stable.Reset();
     }
 
-    private void OnExportCaptures(object sender, RoutedEventArgs e)
+    private async void OnExportCaptures(object sender, RoutedEventArgs e)
     {
-        var dialog = new Microsoft.Win32.SaveFileDialog { Filter = "CSV data|*.csv", FileName = "captures" };
-        if (dialog.ShowDialog(this) != true) return;
+        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Export captured values",
+            SuggestedFileName = "captures.csv",
+            FileTypeChoices = [new FilePickerFileType("CSV data") { Patterns = ["*.csv"] }],
+        });
+        if (file?.TryGetLocalPath() is not { } path) return;
         var culture = _settings.LogDecimalPoint ? CultureInfo.InvariantCulture : CultureInfo.CurrentCulture;
         var lines = _captures.Select(c => string.Join('\t', c.Time.ToString("s"), c.Value.ToString("G10", culture), c.Unit, c.Result)).Prepend("Time\tValue\tUnit\tResult");
-        try { File.WriteAllLines(dialog.FileName, lines, System.Text.Encoding.UTF8); }
+        try { File.WriteAllLines(path, lines, System.Text.Encoding.UTF8); }
         catch (Exception x) when (x is IOException or UnauthorizedAccessException) { Status.Text = $"Could not save: {x.Message}"; }
     }
 
     private void OnMore(object sender, RoutedEventArgs e)
     {
-        var button = (Button)sender;
-        button.ContextMenu!.PlacementTarget = button;
-        button.ContextMenu.IsOpen = true;
+        if (sender is Button { ContextMenu: { } menu } button) menu.Open(button);
     }
 
     // ---- global hotkey: Ctrl+Alt+M ----
@@ -83,20 +85,20 @@ public partial class MainWindow
 
     private void ApplyHotkey()
     {
-        var handle = new WindowInteropHelper(this).Handle;
+        var handle = TryGetPlatformHandle()?.Handle ?? 0;
         if (handle == 0) return;
         if (!_hooked)
         {
-            HwndSource.FromHwnd(handle).AddHook(OnWindowMessage);
+            Win32Properties.AddWndProcHookCallback(this, OnWindowMessage);
             _hooked = true;
         }
         UnregisterHotKey(handle, HotkeyId);
         // Ctrl | Alt | no auto-repeat
-        if (_settings.Hotkey && !RegisterHotKey(handle, HotkeyId, 0x2 | 0x1 | 0x4000, (uint)KeyInterop.VirtualKeyFromKey(Key.M)))
+        if (_settings.Hotkey && !RegisterHotKey(handle, HotkeyId, 0x2 | 0x1 | 0x4000, 0x4D))
             Status.Text = "Ctrl+Alt+M is already used by another program.";
     }
 
-    private nint OnWindowMessage(nint window, int message, nint w, nint l, ref bool handled)
+    private nint OnWindowMessage(nint window, uint message, nint w, nint l, ref bool handled)
     {
         if (message == 0x312 && w == HotkeyId) { handled = true; SendReading(); }
         return 0;
@@ -109,8 +111,10 @@ public partial class MainWindow
         var text = frame.Readouts[0].Value.ToString("G10", CultureInfo.CurrentCulture);
         if (!_settings.HotkeyTypes)
         {
-            try { Clipboard.SetText(text); }
-            catch (COMException) { Status.Text = "Clipboard is busy. Try again."; }
+            var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
+            if (clipboard == null) { Status.Text = "Clipboard is unavailable."; return; }
+            try { await clipboard.SetTextAsync(text); }
+            catch (Exception ex) when (ex is COMException or InvalidOperationException) { Status.Text = "Clipboard is busy. Try again."; }
             return;
         }
         // Held Ctrl or Alt would turn the typed text into shortcuts.

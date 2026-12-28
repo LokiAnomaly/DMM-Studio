@@ -3,13 +3,8 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Text;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Media;
 using Dmm.Core;
 using DmmStudio.Io;
-using Microsoft.Win32;
 using Frame = Dmm.Core.Frame;
 
 namespace DmmStudio;
@@ -21,7 +16,8 @@ public partial class MainWindow : Window
     private static readonly PortChoice NoPort = new("none", "no interface needed");
 
     private readonly Settings _settings = Settings.Load();
-    private readonly FontFamily _segments = new(new Uri("pack://application:,,,/"), "./Fonts/#DMM Segments");
+    private readonly FontFamily _segments = new("avares://DMM-Studio/Fonts/dmm-segments.ttf#DMM Segments");
+    private static readonly FontFamily DisplayFont = new("Segoe UI Variable Display, Segoe UI");
     private Session? _session;
     private DdeServer? _dde;
     private CsvLog? _log;
@@ -29,7 +25,7 @@ public partial class MainWindow : Window
     private string _topic = "";
     private bool _loading = true;
     private readonly Stats _stats = new();
-    private readonly System.Windows.Threading.DispatcherTimer _watch = new() { Interval = TimeSpan.FromSeconds(1) };
+    private readonly DispatcherTimer _watch = new() { Interval = TimeSpan.FromSeconds(1) };
     private long _lastFrame, _staleAfter;
     private string _unit = "";
     private bool _alarm;
@@ -37,6 +33,11 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Closing += OnClosing;
+        // Tunnel, like WPF PreviewKeyDown: shortcuts are seen before the focused control takes the key.
+        AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
+        Activated += (_, _) => Classes.Set("inactive", false);
+        Deactivated += (_, _) => Classes.Set("inactive", true);
         SizeChanged += (_, _) => FitNavigation();
         Scroller.SizeChanged += (_, _) => FitMeterPage();
         MeterPage.SizeChanged += (_, _) => FitMeterPage();
@@ -52,7 +53,7 @@ public partial class MainWindow : Window
         LabelBeep();
         HotkeyBox.IsChecked = _settings.Hotkey;
         TypeBox.IsChecked = _settings.HotkeyTypes;
-        SourceInitialized += (_, _) => ApplyHotkey();
+        Opened += (_, _) => ApplyHotkey();
         FullRangeBox.IsChecked = Graph.FullRange = _settings.FullRange;
         HeaderBox.IsChecked = _settings.LogHeader;
         TimeBox.IsChecked = _settings.LogTime;
@@ -60,7 +61,6 @@ public partial class MainWindow : Window
 
         VersionText.Text = $"Version {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}";
         MeterList.ItemsSource = Meters.All;
-        MeterList.DisplayMemberPath = nameof(Meter.Name);
         _loading = false;
         WindowList.ItemsSource = new[] { "1 min", "10 min", "1 hour", "All" };
         WindowList.SelectedIndex = 3;
@@ -72,7 +72,7 @@ public partial class MainWindow : Window
         Update();
         LogStatus.Text = "Not logging.";
         // As before: start reading at once when meter and interface are known.
-        Loaded += (_, _) => { if (ConnectButton.IsEnabled) Connect(); };
+        Opened += (_, _) => { if (ConnectButton.IsEnabled) Connect(); };
     }
 
     /// <summary>Command line: meter@port, meter or @port, as in the original.</summary>
@@ -123,7 +123,7 @@ public partial class MainWindow : Window
         ConnectButton.IsEnabled = connected || MeterList.SelectedItem != null && PortList.SelectedItem != null;
         MeterList.IsEnabled = PortList.IsEnabled = RefreshButton.IsEnabled = !connected;
         LogButtonText.Text = _log == null ? "Start _logging…" : "Stop _logging";
-        Recording.Visibility = _log == null ? Visibility.Collapsed : Visibility.Visible;
+        Recording.IsVisible = _log != null;
         if (_log == null) Recording.Text = "";
         else if (_log.Rows == 0) Recording.Text = "● REC  waiting for data";
     }
@@ -133,23 +133,23 @@ public partial class MainWindow : Window
     /// <summary>A narrow window shows icons only, which leaves more room for the page.</summary>
     private void FitNavigation()
     {
-        var narrow = ActualWidth < 760;
-        NavColumn.Width = new GridLength(narrow ? 60 : 160);
-        foreach (ListBoxItem item in Nav.Items)
+        var narrow = Bounds.Width < 760;
+        LayoutRoot.ColumnDefinitions[0].Width = new GridLength(narrow ? 60 : 160);
+        foreach (var item in Nav.Items.OfType<ListBoxItem>())
         {
-            var label = (TextBlock)((StackPanel)item.Content).Children[1];
-            label.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
-            item.ToolTip = narrow ? label.Text : null;
+            if (item.Content is not StackPanel { Children.Count: > 1 } stack || stack.Children[1] is not TextBlock label)
+                continue;
+            label.IsVisible = !narrow;
+            ToolTip.SetTip(item, narrow ? label.Text : null);
         }
     }
 
     /// <summary>The digits grow with the window and the graph takes the height that is left.</summary>
     private void FitMeterPage()
     {
-        if (MeterPage.Visibility != Visibility.Visible || Scroller.ActualHeight <= 0) return;
-        ReadingBox.Height = Math.Clamp(Scroller.ActualHeight * 0.22, 100, 280);
-        MeterPage.UpdateLayout();
-        var height = Math.Max(160, Graph.Height + Scroller.ActualHeight - MeterPage.DesiredSize.Height);
+        if (!MeterPage.IsVisible || Scroller.Bounds.Height <= 0) return;
+        ReadingBox.Height = Math.Clamp(Scroller.Bounds.Height * 0.22, 100, 280);
+        var height = Math.Max(160, Graph.Height + Scroller.Bounds.Height - MeterPage.DesiredSize.Height);
         if (Math.Abs(height - Graph.Height) > 1) Graph.Height = height;
     }
 
@@ -157,7 +157,7 @@ public partial class MainWindow : Window
 
     private void OnConnect(object sender, RoutedEventArgs e)
     {
-        InfoBar.Visibility = Visibility.Collapsed;
+        InfoBar.IsVisible = false;
         if (_session == null) Connect();
         else Disconnect();
     }
@@ -178,11 +178,11 @@ public partial class MainWindow : Window
         _staleAfter = Math.Max(2 * meter.Create().ReadTimeoutMs, 5000);
         var session = new Session(meter, demo ? null : port.Name);
         // Late events from a session that was closed are ignored.
-        session.FrameReceived += frame => Dispatcher.BeginInvoke(() => { if (_session == session) Show(frame); });
-        session.StatusChanged += text => Dispatcher.BeginInvoke(() => { if (_session == session) Status.Text = text; });
-        session.BytesReceived += bytes => Dispatcher.BeginInvoke(() => { if (_session == session) ShowBytes(bytes); });
+        session.FrameReceived += frame => Dispatcher.UIThread.Post(() => { if (_session == session) Show(frame); });
+        session.StatusChanged += text => Dispatcher.UIThread.Post(() => { if (_session == session) Status.Text = text; });
+        session.BytesReceived += bytes => Dispatcher.UIThread.Post(() => { if (_session == session) ShowBytes(bytes); });
         session.Reconnect = _settings.AutoReconnect;
-        session.Lost += text => Dispatcher.BeginInvoke(() => { if (_session == session) { Disconnect(); Status.Text = text; } });
+        session.Lost += text => Dispatcher.UIThread.Post(() => { if (_session == session) { Disconnect(); Status.Text = text; } });
         _session = session;
         Update();
         session.Start();
@@ -204,18 +204,18 @@ public partial class MainWindow : Window
         _latest = null;
         ClearRelative();
         _stable.Reset();
-        Verdict.Visibility = Visibility.Collapsed;
+        Verdict.IsVisible = false;
         Beep(false);
         Big.Text = "—";
-        Big.FontFamily = (FontFamily)FindResource("DisplayFont");
+        Big.FontFamily = DisplayFont;
         BigUnit.Text = "";
         Symbols.Children.Clear();
         Extra.Children.Clear();
         ResetGraph();
         _alarm = false;
-        Big.ClearValue(TextBlock.ForegroundProperty);
+        Big.Classes.Set("alarm", false);
         _unit = LimitUnit.Text = "";
-        Raw.Clear();
+        Raw.Text = "";
     }
 
     private void ResetGraph()
@@ -232,11 +232,11 @@ public partial class MainWindow : Window
         if (_session == null || _latest == null || Environment.TickCount64 - _lastFrame < _staleAfter) return;
         _latest = null;
         _stable.Reset();
-        Verdict.Visibility = Visibility.Collapsed;
+        Verdict.IsVisible = false;
         Beep(false);
         _alarm = false;
-        Big.ClearValue(TextBlock.ForegroundProperty);
-        Big.FontFamily = (FontFamily)FindResource("DisplayFont");
+        Big.Classes.Set("alarm", false);
+        Big.FontFamily = DisplayFont;
         Big.Text = "—";
         BigUnit.Text = "";
         Symbols.Children.Clear();
@@ -252,14 +252,14 @@ public partial class MainWindow : Window
     private string OnScreen(string digits) => digits.Replace(".", Numbers.NumberDecimalSeparator);
 
     private static double? Limit(TextBox box) =>
-        double.TryParse(box.Text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : null;
+        double.TryParse((box.Text ?? "").Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : null;
 
     private void Track(Readout ro)
     {
         if (ro.BaseUnit != _unit)
         {
             // Limits and statistics of one quantity mean nothing for another.
-            if (_unit.Length > 0) { LowBox.Clear(); HighBox.Clear(); }
+            if (_unit.Length > 0) { LowBox.Text = ""; HighBox.Text = ""; }
             _stats.Clear();
             ClearRelative();
             _unit = LimitUnit.Text = ro.BaseUnit;
@@ -272,8 +272,7 @@ public partial class MainWindow : Window
         var alarm = Alarm.IsTriggered(ro.Value, ro.BaseUnit, Limit(LowBox), Limit(HighBox), PolarityBox.IsChecked == true);
         if (alarm && !_alarm) System.Media.SystemSounds.Exclamation.Play();
         _alarm = alarm;
-        if (alarm) Big.SetResourceReference(TextBlock.ForegroundProperty, "SystemFillColorCriticalBrush");
-        else Big.ClearValue(TextBlock.ForegroundProperty);
+        Big.Classes.Set("alarm", alarm);
     }
 
     private void OnPause(object sender, RoutedEventArgs e) => Graph.Paused = PauseButton.IsChecked == true;
@@ -298,8 +297,8 @@ public partial class MainWindow : Window
         {
             // The segment font only knows digits and the letter L (stored at '@'); other text stays readable.
             var segments = _settings.SevenSegment && first.Digits.All(c => " .-0123456789L".Contains(c));
-            Big.FontFamily = segments ? _segments : (FontFamily)FindResource("DisplayFont");
-            Big.FontWeight = segments ? FontWeights.Normal : FontWeights.SemiBold;
+            Big.FontFamily = segments ? _segments : DisplayFont;
+            Big.FontWeight = segments ? FontWeight.Normal : FontWeight.SemiBold;
             Big.Text = segments ? first.Digits.Replace('L', '@') : OnScreen(first.Digits);
             BigUnit.Text = first.DisplayUnit;
         }
@@ -310,7 +309,7 @@ public partial class MainWindow : Window
         for (var i = 1; i < frame.Readouts.Count; i++)
         {
             if (Extra.Children.Count < i)
-                Extra.Children.Add(new TextBlock { FontSize = 24, HorizontalAlignment = HorizontalAlignment.Center });
+                Extra.Children.Add(new TextBlock { FontSize = 24, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center });
             var ro = frame.Readouts[i];
             var description = ro.Description.Length > 0 ? ro.Description + "  " : "";
             ((TextBlock)Extra.Children[i - 1]).Text = $"{description}{OnScreen(ro.Digits)} {ro.DisplayUnit}".Trim();
@@ -350,12 +349,11 @@ public partial class MainWindow : Window
             if ((features & flag) == 0) continue;
             var border = new Border
             {
+                Classes = { "chip" },
                 Margin = new Thickness(0, 0, 6, 0), Padding = new Thickness(8, 2, 8, 2),
                 CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1),
-                Child = new TextBlock { Text = text, FontSize = 12, FontWeight = FontWeights.SemiBold },
+                Child = new TextBlock { Text = text, FontSize = 12, FontWeight = FontWeight.SemiBold },
             };
-            border.SetResourceReference(Border.BorderBrushProperty, "CardStrokeColorDefaultBrush");
-            border.SetResourceReference(Border.BackgroundProperty, "SubtleFillColorSecondaryBrush");
             Symbols.Children.Add(border);
         }
     }
@@ -363,21 +361,24 @@ public partial class MainWindow : Window
     private void ShowBytes(byte[] bytes)
     {
         if (!Details.IsExpanded) return;
-        if (Raw.Text.Length > 8000) Raw.Text = Raw.Text[^4000..];
-        Raw.AppendText(BitConverter.ToString(bytes).Replace('-', ' ') + Environment.NewLine);
-        Raw.ScrollToEnd();
+        var text = Raw.Text ?? "";
+        if (text.Length > 8000) text = text[^4000..];
+        Raw.Text = text + BitConverter.ToString(bytes).Replace('-', ' ') + Environment.NewLine;
+        Raw.CaretIndex = Raw.Text.Length;
     }
 
     private void OnClearGraph(object sender, RoutedEventArgs e) => ResetGraph();
 
-    private void OnCopy(object sender, RoutedEventArgs e) => CopyReading();
+    private async void OnCopy(object sender, RoutedEventArgs e) => await CopyReading();
 
-    private void CopyReading()
+    private async Task CopyReading()
     {
         if (_latest is not { Readouts.Count: > 0 } frame) return;
         var ro = frame.Readouts[0];
-        try { Clipboard.SetText($"{Localized(ro.Digits)} {ro.DisplayUnit}".Trim()); }
-        catch (System.Runtime.InteropServices.COMException)
+        var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
+        if (clipboard == null) { ShowInfo(Severity.Caution, "Clipboard unavailable", "Try again."); return; }
+        try { await clipboard.SetTextAsync($"{Localized(ro.Digits)} {ro.DisplayUnit}".Trim()); }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
         {
             ShowInfo(Severity.Caution, "Clipboard is busy", "Try again.");
         }
@@ -385,24 +386,26 @@ public partial class MainWindow : Window
 
     // ---- logging ----
 
-    private void OnToggleLog(object sender, RoutedEventArgs e)
+    private async void OnToggleLog(object sender, RoutedEventArgs e)
     {
         if (_log != null) { StopLog("Not logging."); return; }
 
         DateTimeOffset? start = null;
         double? interval = null;
-        if (StoredStart.Text.Trim().Length > 0)
+        var storedStart = StoredStart.Text ?? "";
+        if (storedStart.Trim().Length > 0)
         {
-            if (!DateTimeOffset.TryParse(StoredStart.Text, CultureInfo.CurrentCulture, DateTimeStyles.AssumeLocal, out var s))
+            if (!DateTimeOffset.TryParse(storedStart, CultureInfo.CurrentCulture, DateTimeStyles.AssumeLocal, out var s))
             {
                 ShowInfo(Severity.Caution, "Start time not understood", "Use a form like 2026-12-25 14:30.");
                 return;
             }
             start = s;
         }
-        if (StoredInterval.Text.Trim().Length > 0)
+        var storedInterval = StoredInterval.Text ?? "";
+        if (storedInterval.Trim().Length > 0)
         {
-            if (!double.TryParse(StoredInterval.Text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var i) || !(i > 0))
+            if (!double.TryParse(storedInterval.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var i) || !(i > 0))
             {
                 ShowInfo(Severity.Caution, "Interval not understood", "Enter seconds, greater than zero.");
                 return;
@@ -415,18 +418,18 @@ public partial class MainWindow : Window
             return;
         }
 
-        var dialog = new SaveFileDialog
+        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Filter = "Log files (*.log;*.tsv;*.csv)|*.log;*.tsv;*.csv|All files|*.*",
-            FileName = $"dmm-{DateTime.Now:yyyy-MM-dd-HHmm}.csv",
-            OverwritePrompt = false,
-        };
-        if (dialog.ShowDialog(this) != true) return;
+            Title = "Log meter readings",
+            SuggestedFileName = $"dmm-{DateTime.Now:yyyy-MM-dd-HHmm}.csv",
+            FileTypeChoices = [new FilePickerFileType("Log files") { Patterns = ["*.log", "*.tsv", "*.csv"] }],
+        });
+        if (file?.TryGetLocalPath() is not { } filePath) return;
         try
         {
-            var csv = Path.GetExtension(dialog.FileName).Equals(".csv", StringComparison.OrdinalIgnoreCase);
-            var appending = File.Exists(dialog.FileName) && new FileInfo(dialog.FileName).Length > 0;
-            var writer = new StreamWriter(dialog.FileName, append: true, new UTF8Encoding(!appending));
+            var csv = Path.GetExtension(filePath).Equals(".csv", StringComparison.OrdinalIgnoreCase);
+            var appending = File.Exists(filePath) && new FileInfo(filePath).Length > 0;
+            var writer = new StreamWriter(filePath, append: true, new UTF8Encoding(!appending));
             var separator = csv ? CultureInfo.CurrentCulture.TextInfo.ListSeparator : "\t";
             var options = new LogOptions
             {
@@ -438,7 +441,7 @@ public partial class MainWindow : Window
                 StoredInterval = interval,
             };
             _log = new CsvLog(writer, options, appending: appending);
-            LogStatus.Text = $"Logging to {dialog.FileName}";
+            LogStatus.Text = $"Logging to {filePath}";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -519,20 +522,13 @@ public partial class MainWindow : Window
         if (Environment.ProcessPath is { } path) Process.Start(path);
     }
 
-    private void OnOpenLink(object sender, System.Windows.Navigation.RequestNavigateEventArgs e)
-    {
-        try { Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true }); }
-        catch (Win32Exception ex) { ShowInfo(Severity.Caution, "Could not open the browser", ex.Message); }
-        e.Handled = true;
-    }
-
     private void OnNavigate(object sender, SelectionChangedEventArgs e)
     {
-        UIElement[] pages = [MeterPage, LogPage, SettingsPage, AboutPage];
+        Control[] pages = [MeterPage, LogPage, SettingsPage, AboutPage];
         for (var i = 0; i < pages.Length; i++)
-            pages[i].Visibility = i == Nav.SelectedIndex ? Visibility.Visible : Visibility.Collapsed;
-        Details.Visibility = Nav.SelectedIndex == 0 ? Visibility.Visible : Visibility.Collapsed;
-        InfoBar.Visibility = Visibility.Collapsed;
+            pages[i].IsVisible = i == Nav.SelectedIndex;
+        Details.IsVisible = Nav.SelectedIndex == 0;
+        InfoBar.IsVisible = false;
     }
 
     private void ShowInfo(Severity severity, string title, string message)
@@ -543,19 +539,26 @@ public partial class MainWindow : Window
             Severity.Caution => ("Caution", "\uE7BA"),
             _ => ("Critical", "\uEA39"),
         };
-        InfoBar.SetResourceReference(Border.BackgroundProperty, $"SystemFillColor{kind}BackgroundBrush");
-        InfoIcon.SetResourceReference(TextBlock.ForegroundProperty, $"SystemFillColor{kind}Brush");
+        foreach (var name in (string[])["success", "caution", "critical"])
+        {
+            InfoBar.Classes.Set(name, name.Equals(kind, StringComparison.OrdinalIgnoreCase));
+            InfoIcon.Classes.Set(name, name.Equals(kind, StringComparison.OrdinalIgnoreCase));
+        }
         InfoIcon.Text = glyph;
         InfoTitle.Text = title;
         InfoMessage.Text = message;
-        InfoBar.Visibility = Visibility.Visible;
+        InfoBar.IsVisible = true;
     }
 
-    private void OnDismissInfo(object sender, RoutedEventArgs e) => InfoBar.Visibility = Visibility.Collapsed;
+    /// <summary>The brush for the light or dark mode in use, or null. A missing colour must not end the app.</summary>
+    private IBrush? ThemeBrush(string key) =>
+        this.TryFindResource(key, ActualThemeVariant, out var value) ? value as IBrush : null;
 
-    private void OnPreviewKeyDown(object sender, KeyEventArgs e)
+    private void OnDismissInfo(object sender, RoutedEventArgs e) => InfoBar.IsVisible = false;
+
+    private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
     {
-        var control = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
+        var control = e.KeyModifiers.HasFlag(KeyModifiers.Control);
         if (e.Key == Key.F5 && _session == null)
         {
             RefreshPorts((PortList.SelectedItem as PortChoice)?.Name);
@@ -567,15 +570,16 @@ public partial class MainWindow : Window
             OnToggleLog(this, new RoutedEventArgs());
             e.Handled = true;
         }
-        else if (control && e.Key is Key.C or Key.Insert && Keyboard.FocusedElement is not TextBox)
+        else if (control && e.Key is Key.C or Key.Insert && e.Source is not TextBox)
         {
-            CopyReading();
+            _ = CopyReading();
             e.Handled = true;
         }
     }
 
-    private void OnClosing(object? sender, CancelEventArgs e)
+    private void OnClosing(object? sender, WindowClosingEventArgs e)
     {
+        _watch.Stop();
         _session?.Dispose();
         _session = null;
         StopLog("Not logging.");

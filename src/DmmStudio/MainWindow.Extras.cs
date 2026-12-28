@@ -1,10 +1,7 @@
 using System.Globalization;
 using System.IO;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using Avalonia.Data;
+using Avalonia.Media.Imaging;
 using Dmm.Core;
 
 namespace DmmStudio;
@@ -21,20 +18,24 @@ public partial class MainWindow
         if (_mini != null) { _mini.Activate(); return; }
         TextBlock Mirror(TextBlock source)
         {
-            var copy = new TextBlock { FontSize = 72, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(6, 0, 6, 0) };
-            foreach (var property in new[] { TextBlock.TextProperty, TextBlock.FontFamilyProperty, TextBlock.ForegroundProperty })
-                copy.SetBinding(property, new Binding(property.Name) { Source = source });
+            var copy = new TextBlock { FontSize = 72, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Bottom, Margin = new Thickness(6, 0, 6, 0) };
+            copy.Bind(TextBlock.TextProperty, new Binding(nameof(TextBlock.Text)) { Source = source });
+            copy.Bind(TextBlock.FontFamilyProperty, new Binding(nameof(TextBlock.FontFamily)) { Source = source });
+            copy.Bind(TextBlock.ForegroundProperty, new Binding(nameof(TextBlock.Foreground)) { Source = source });
             return copy;
         }
-        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        var row = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal };
         row.Children.Add(Mirror(Big));
         row.Children.Add(Mirror(BigUnit));
         _mini = new Window
         {
-            Title = "DMM", Width = 320, Height = 140, Topmost = true,
+            Title = "DMM",
+            Width = 320,
+            Height = 140,
+            Topmost = true,
+            [!BackgroundProperty] = new Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("SolidBackgroundFillColorBaseBrush"),
             Content = new Viewbox { Child = row, Margin = new Thickness(8) },
         };
-        _mini.SetResourceReference(BackgroundProperty, "SolidBackgroundFillColorBaseBrush");
         _mini.Closed += (_, _) => _mini = null;
         Closed += (_, _) => _mini?.Close();
         _mini.Show();
@@ -70,7 +71,7 @@ public partial class MainWindow
         VolumeText.Text = $"Volume {_settings.BeepVolume} %";
     }
 
-    private void OnBeepChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    private void OnBeepChanged(object sender, RoutedEventArgs e)
     {
         if (_loading) return;
         _settings.BeepOhms = (int)OhmsSlider.Value;
@@ -78,7 +79,6 @@ public partial class MainWindow
         _settings.BeepVolume = (int)VolumeSlider.Value;
         _settings.Save();
         LabelBeep();
-        // The next beep is made with the new sound.
         Beep(false);
         _tone?.Dispose();
         _tone = null;
@@ -114,20 +114,29 @@ public partial class MainWindow
         return new System.Media.SoundPlayer(wav);
     }
 
-    private void OnSaveGraph(object sender, RoutedEventArgs e)
+    private async void OnSaveGraph(object sender, RoutedEventArgs e)
     {
         var (unit, points) = Graph.Snapshot();
-        var dialog = new Microsoft.Win32.SaveFileDialog { Filter = "CSV data|*.csv|PNG picture|*.png", FileName = "graph" };
-        if (dialog.ShowDialog(this) != true) return;
+        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Save graph",
+            SuggestedFileName = "graph.csv",
+            FileTypeChoices =
+            [
+                new FilePickerFileType("CSV data") { Patterns = ["*.csv"] },
+                new FilePickerFileType("PNG picture") { Patterns = ["*.png"] },
+            ],
+        });
+        if (file?.TryGetLocalPath() is not { } path) return;
         try
         {
-            if (dialog.FilterIndex == 2) SavePicture(dialog.FileName);
+            if (Path.GetExtension(path).Equals(".png", StringComparison.OrdinalIgnoreCase)) SavePicture(path);
             else if (points.Count > 0)
             {
                 var start = points[0].Time;
                 var lines = new List<string> { start.ToString("yyyy-MM-dd'T'HH:mm:ss.fffzzz", CultureInfo.InvariantCulture), "Time\tval0", "s\t" + unit };
                 lines.AddRange(points.Select(p => string.Create(CultureInfo.InvariantCulture, $"{(p.Time - start).TotalSeconds:0.###}\t{p.Value:G10}")));
-                File.WriteAllLines(dialog.FileName, lines);
+                File.WriteAllLines(path, lines);
             }
         }
         catch (Exception x) when (x is IOException or UnauthorizedAccessException) { Status.Text = $"Could not save: {x.Message}"; }
@@ -135,36 +144,36 @@ public partial class MainWindow
 
     private void SavePicture(string path)
     {
-        var size = Graph.RenderSize;
-        var visual = new DrawingVisual();
-        using (var dc = visual.RenderOpen())
-        {
-            dc.DrawRectangle((Brush?)TryFindResource("SolidBackgroundFillColorBaseBrush") ?? Brushes.White, null, new Rect(size));
-            dc.DrawRectangle(new VisualBrush(Graph), null, new Rect(size));
-        }
-        var bitmap = new RenderTargetBitmap((int)size.Width * 2, (int)size.Height * 2, 192, 192, PixelFormats.Pbgra32);
-        bitmap.Render(visual);
-        var png = new PngBitmapEncoder();
-        png.Frames.Add(BitmapFrame.Create(bitmap));
+        var size = new PixelSize(Math.Max(1, (int)Graph.Bounds.Width * 2), Math.Max(1, (int)Graph.Bounds.Height * 2));
+        using var bitmap = new RenderTargetBitmap(size, new Vector(192, 192));
+        // The graph itself is transparent; give the picture the window colour, as the WPF version did.
+        Graph.Backdrop = ThemeBrush("SolidBackgroundFillColorBaseBrush") ?? Brushes.White;
+        try { bitmap.Render(Graph); }
+        finally { Graph.Backdrop = null; }
         using var file = File.Create(path);
-        png.Save(file);
+        bitmap.Save(file, PngBitmapEncoderOptions.Default);
     }
 
-    private void OnOpenLog(object sender, RoutedEventArgs e)
+    private async void OnOpenLog(object sender, RoutedEventArgs e)
     {
         if (_session != null) { Status.Text = "Disconnect before opening a log."; return; }
-        var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "Logs|*.csv;*.txt;*.tsv|All files|*.*" };
-        if (dialog.ShowDialog(this) != true) return;
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Open meter log",
+            AllowMultiple = false,
+            FileTypeFilter = [new FilePickerFileType("Logs") { Patterns = ["*.csv", "*.txt", "*.tsv"] }],
+        });
+        if (files.Count == 0 || files[0].TryGetLocalPath() is not { } path) return;
         try
         {
-            var log = LogReader.Read(File.ReadLines(dialog.FileName));
+            var log = LogReader.Read(File.ReadLines(path));
             if (log.Points.Count == 0) { Status.Text = "No readings found in that file."; return; }
             ResetGraph();
             Graph.Numbers = Numbers;
             Graph.Load(log);
             foreach (var p in log.Points) _stats.Add(p.Value);
             StatsText.Text = string.Create(CultureInfo.CurrentCulture, $"Min {_stats.Min:G5}   Max {_stats.Max:G5}   Average {_stats.Average:G5}   ({log.Unit})");
-            Status.Text = $"Showing {Path.GetFileName(dialog.FileName)}.";
+            Status.Text = $"Showing {Path.GetFileName(path)}.";
         }
         catch (Exception x) when (x is IOException or UnauthorizedAccessException) { Status.Text = $"Could not open: {x.Message}"; }
     }

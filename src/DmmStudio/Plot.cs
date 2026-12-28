@@ -1,12 +1,10 @@
 using System.Globalization;
-using System.Windows;
-using System.Windows.Media;
 using Dmm.Core;
 
 namespace DmmStudio;
 
 /// <summary>Draws the trend of the first reading, or the trace of a scope meter.</summary>
-public sealed class Plot : FrameworkElement
+public sealed class Plot : Control
 {
     private const int Depth = 100_000;
     private const double Edge = 18; // room for the labels above and below the line
@@ -16,8 +14,13 @@ public sealed class Plot : FrameworkElement
     private ScopeData? _scope;
     private string _unit = "";
     private double _rangeMin, _rangeMax;
+    public static readonly StyledProperty<IBrush> LineProperty = AvaloniaProperty.Register<Plot, IBrush>(nameof(Line), Brushes.SeaGreen);
+    public static readonly StyledProperty<IBrush> GridLineProperty = AvaloniaProperty.Register<Plot, IBrush>(nameof(GridLine), Brushes.Gray);
+    public static readonly StyledProperty<IBrush> LabelProperty = AvaloniaProperty.Register<Plot, IBrush>(nameof(Label), Brushes.Gray);
 
     public bool FullRange { get; set; }
+    /// <summary>Painted behind the graph while it is saved as a picture.</summary>
+    public IBrush? Backdrop { get; set; }
     public NumberFormatInfo Numbers { get; set; } = CultureInfo.CurrentCulture.NumberFormat;
     /// <summary>Time span shown, in milliseconds; 0 shows everything.</summary>
     public long Window { get; set; }
@@ -47,19 +50,22 @@ public sealed class Plot : FrameworkElement
         set { _pausedAt = value ? Environment.TickCount64 : null; InvalidateVisual(); }
     }
 
-    protected override void OnMouseMove(System.Windows.Input.MouseEventArgs e) { _mouse = e.GetPosition(this); InvalidateVisual(); }
-    protected override void OnMouseLeave(System.Windows.Input.MouseEventArgs e) { _mouse = null; InvalidateVisual(); }
+    public Plot()
+    {
+        PointerMoved += (_, e) => { _mouse = e.GetPosition(this); InvalidateVisual(); };
+        PointerExited += (_, _) => { _mouse = null; InvalidateVisual(); };
+    }
 
-    public static readonly DependencyProperty LineProperty = DependencyProperty.Register(nameof(Line), typeof(Brush),
-        typeof(Plot), new FrameworkPropertyMetadata(Brushes.SeaGreen, FrameworkPropertyMetadataOptions.AffectsRender));
-    public static readonly DependencyProperty GridLineProperty = DependencyProperty.Register(nameof(GridLine), typeof(Brush),
-        typeof(Plot), new FrameworkPropertyMetadata(Brushes.Gray, FrameworkPropertyMetadataOptions.AffectsRender));
-    public static readonly DependencyProperty LabelProperty = DependencyProperty.Register(nameof(Label), typeof(Brush),
-        typeof(Plot), new FrameworkPropertyMetadata(Brushes.Gray, FrameworkPropertyMetadataOptions.AffectsRender));
+    public IBrush Line { get => GetValue(LineProperty); set => SetValue(LineProperty, value); }
+    public IBrush GridLine { get => GetValue(GridLineProperty); set => SetValue(GridLineProperty, value); }
+    public IBrush Label { get => GetValue(LabelProperty); set => SetValue(LabelProperty, value); }
 
-    public Brush Line { get => (Brush)GetValue(LineProperty); set => SetValue(LineProperty, value); }
-    public Brush GridLine { get => (Brush)GetValue(GridLineProperty); set => SetValue(GridLineProperty, value); }
-    public Brush Label { get => (Brush)GetValue(LabelProperty); set => SetValue(LabelProperty, value); }
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == LineProperty || change.Property == GridLineProperty || change.Property == LabelProperty)
+            InvalidateVisual();
+    }
 
     public void Add(Frame frame)
     {
@@ -90,10 +96,11 @@ public sealed class Plot : FrameworkElement
         InvalidateVisual();
     }
 
-    protected override void OnRender(DrawingContext dc)
+    public override void Render(DrawingContext dc)
     {
-        var area = new Rect(RenderSize);
-        dc.DrawRectangle(Brushes.Transparent, null, area); // lets the mouse be seen
+        base.Render(dc);
+        var area = new Rect(Bounds.Size);
+        dc.DrawRectangle(Backdrop ?? Brushes.Transparent, null, area); // lets the mouse be seen
         if (area.Width < 80 || area.Height < 40) return;
         if (_scope is { } scope) DrawScope(dc, area, scope);
         else DrawTrend(dc, area);
@@ -102,7 +109,7 @@ public sealed class Plot : FrameworkElement
     private void Text(DrawingContext dc, string text, Point at, bool right = false)
     {
         var formatted = new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
-            new Typeface("Segoe UI"), 11, Label, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+            new Typeface("Segoe UI"), 11, Label);
         dc.DrawText(formatted, right ? new Point(at.X - formatted.Width, at.Y) : at);
     }
 
@@ -152,8 +159,9 @@ public sealed class Plot : FrameworkElement
                 .GroupBy(p => (int)At(p).X)
                 .SelectMany(c => new[] { c.MinBy(p => p.Value), c.MaxBy(p => p.Value) }.OrderBy(p => p.Tick))
                 .ToList();
-            g.BeginFigure(At(points[0]), false, false);
-            g.PolyLineTo(points.Skip(1).Select(At).ToList(), true, true);
+            g.BeginFigure(At(points[0]), false);
+            foreach (var point in points.Skip(1).Select(At)) g.LineTo(point);
+            g.EndFigure(false);
         }
         dc.DrawGeometry(null, new Pen(Line, 2), geometry);
         dc.DrawEllipse(Line, null, At(shown[^1]), 3, 3);
@@ -190,20 +198,23 @@ public sealed class Plot : FrameworkElement
             plot.Left + plot.Width * x / (n - 1),
             plot.Top + plot.Height / 2 - plot.Height * y / scope.FullScale);
 
-        dc.PushClip(new RectangleGeometry(plot));
-        var geometry = new StreamGeometry();
-        using (var g = geometry.Open())
+        using (dc.PushClip(plot))
         {
-            g.BeginFigure(At(0, scope.Samples[0] + scope.Offset), false, false);
-            g.PolyLineTo(Enumerable.Range(1, n - 1).Select(i => At(i, scope.Samples[i] + scope.Offset)).ToList(), true, true);
+            var geometry = new StreamGeometry();
+            using (var g = geometry.Open())
+            {
+                g.BeginFigure(At(0, scope.Samples[0] + scope.Offset), false);
+                foreach (var point in Enumerable.Range(1, n - 1).Select(i => At(i, scope.Samples[i] + scope.Offset)))
+                    g.LineTo(point);
+                g.EndFigure(false);
+            }
+            dc.DrawGeometry(null, new Pen(Line, 2), geometry);
+            // Trigger cross
+            var t = At(scope.TriggerX, scope.TriggerY);
+            var mark = new Pen(Label, 1);
+            dc.DrawLine(mark, new Point(t.X - 8, t.Y), new Point(t.X + 8, t.Y));
+            dc.DrawLine(mark, new Point(t.X, t.Y - 8), new Point(t.X, t.Y + 8));
         }
-        dc.DrawGeometry(null, new Pen(Line, 2), geometry);
-        // Trigger cross
-        var t = At(scope.TriggerX, scope.TriggerY);
-        var mark = new Pen(Label, 1);
-        dc.DrawLine(mark, new Point(t.X - 8, t.Y), new Point(t.X + 8, t.Y));
-        dc.DrawLine(mark, new Point(t.X, t.Y - 8), new Point(t.X, t.Y + 8));
-        dc.Pop();
 
         // Zero marker left of the grid
         var zero = At(0, scope.Offset).Y;

@@ -10,8 +10,8 @@
 
 </div>
 
-DMM Studio is a rebuild of **DMM.EXE** by Henrik "heha" Haftmann (version 1.12, 2014), using the window shell and
-theme of [OpenLCR Studio](https://github.com/LokiAnomaly/openlcr-studio).
+DMM Studio is a rebuild of **DMM.EXE** by Henrik "heha" Haftmann (version 1.12, 2014), using Avalonia UI with
+Windows 11 Mica transparency and an opaque fallback when composition is unavailable.
 
 > [!NOTE]
 > **Status:** confirmed working with a UNI-T UT61E on a COM port. Other meters and the USB cable are not yet confirmed on hardware.
@@ -38,8 +38,8 @@ Get a build from the [Releases page](https://github.com/LokiAnomaly/DMM-Studio/r
 
 | Build | Requirement |
 |---|---|
-| **DMM-Studio-standalone** | None. Unzip and start `DMM-Studio.exe`. |
-| **DMM-Studio** (smaller) | [.NET 11 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) (x64) |
+| **DMM-Studio-standalone** | None. Single-file, self-contained. Unzip and start `DMM-Studio.exe`. |
+| **DMM-Studio** (smaller) | [.NET 11 Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) (x64) |
 
 > [!TIP]
 > The program is not signed, so Windows SmartScreen may ask before the first start.
@@ -104,10 +104,11 @@ window position (size is remembered), help file, Windows 9x/XP.
 
 ## Build
 
-You need the .NET 11 SDK. Run `build.cmd`, or:
+You need the .NET 11 SDK. Run `build.cmd` or the command below to make the standalone self-contained single-file
+executable. The smaller framework-dependent release is published separately:
 
 ```sh
-dotnet publish src/DmmStudio -c Release -r win-x64 --self-contained false -o publish
+dotnet publish src/DmmStudio -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
 dotnet run --project tests/Dmm.Tests
 ```
 

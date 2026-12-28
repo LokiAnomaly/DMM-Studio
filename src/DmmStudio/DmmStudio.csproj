@@ -2,7 +2,7 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net11.0-windows</TargetFramework>
-    <UseWPF>true</UseWPF>
+    <RootNamespace>DmmStudio</RootNamespace>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -12,13 +12,20 @@
     <Company>LokiAnomaly</Company>
     <Product>DMM Studio</Product>
     <Copyright>© 2026 LokiAnomaly</Copyright>
-    <!-- WPF still marks the Fluent ThemeMode API as experimental. -->
-    <NoWarn>$(NoWarn);WPF0001</NoWarn>
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Dmm.Core\Dmm.Core.csproj"/>
-    <Resource Include="app.ico"/>
-    <Resource Include="about.png"/>
-    <Resource Include="Fonts\dmm-segments.ttf"/>
+    <AvaloniaResource Include="app.ico"/>
+    <AvaloniaResource Include="about.png"/>
+    <AvaloniaResource Include="Fonts\dmm-segments.ttf"/>
+    <PackageReference Include="Avalonia" Version="12.2.2"/>
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2"/>
+    <PackageReference Include="Avalonia.Themes.Fluent2" Version="12.2.2"/>
+    <PackageReference Include="System.Windows.Extensions" Version="11.0.0"/>
   </ItemGroup>
 </Project>
